@@ -1,0 +1,1234 @@
+<title>Reading Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Layout: a one-screen reading desk. Paper on the left; notes / highlights / chat as tabs on the right; split draggable. Phone: tabs. */
+:root{
+  --bg:#e9ecf0;
+  --panel:#ffffff;
+  --ink:#1a1e25;
+  --muted:#5e6774;
+  --line:#d8dce3;
+  --desk:#cfd4dc;
+  --accent:#1f7a5c;
+  --accent-ink:#ffffff;
+  --accent-soft:#e2f0ea;
+  --bubble:#eef1f5;
+  --hl:rgba(255,204,0,.42);
+  --hl-on:rgba(255,160,0,.6);
+  --danger:#b3261e;
+  --shadow:0 6px 24px rgba(20,28,40,.16);
+  --f-ui:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-read:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181d; --panel:#1d2128; --ink:#e6e9ee; --muted:#9aa3b0; --line:#30363f; --desk:#0f1114;
+  --accent:#4cc49a; --accent-ink:#0c1a14; --accent-soft:#1c3129; --bubble:#262b33; --danger:#f2867e;
+  --shadow:0 6px 24px rgba(0,0,0,.5); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#15181d; --panel:#1d2128; --ink:#e6e9ee; --muted:#9aa3b0; --line:#30363f; --desk:#0f1114;
+  --accent:#4cc49a; --accent-ink:#0c1a14; --accent-soft:#1c3129; --bubble:#262b33; --danger:#f2867e;
+  --shadow:0 6px 24px rgba(0,0,0,.5); color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:10px;box-sizing:border-box;overflow:hidden}
+*,*::before,*::after{box-sizing:border-box}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.brand{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* paper picker: a button that opens a topic tree (topics split on "/") */
+.picker{position:relative;min-width:0;max-width:min(520px,100%);flex:1 1 260px}
+#paperSel{width:100%;display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);text-align:left}
+#paperSel .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#paperSel .topic{color:var(--muted);font-family:var(--f-mono);font-size:12px}
+#paperMenu{position:absolute;top:calc(100% + 4px);left:0;width:min(440px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;z-index:55}
+#paperFind{margin:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#paperTree{overflow:auto;padding:0 6px 8px}
+#paperTree details{margin-left:var(--ind,0)}
+#paperTree summary{list-style:none;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;cursor:pointer;font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+#paperTree summary::-webkit-details-marker{display:none}
+#paperTree summary::before{content:"▸";font-size:10px;width:10px;transition:transform .12s}
+#paperTree details[open] > summary::before{transform:rotate(90deg)}
+#paperTree summary:hover{background:var(--bubble);color:var(--ink)}
+#paperTree .n{margin-left:auto;font-size:11px}
+#paperTree .item{display:block;width:100%;text-align:left;border:0;background:transparent;padding:5px 8px 5px 22px;border-radius:5px;line-height:1.35}
+#paperTree .item:hover,#paperTree .item:focus-visible{background:var(--bubble)}
+#paperTree .item[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+#paperTree .item .path{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+#paperTree .none{padding:10px;color:var(--muted)}
+.tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+.add{display:flex;align-items:center;gap:6px;flex:1 1 320px;min-width:0}
+.add input{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-family:var(--f-mono);font-size:12.5px}
+#queueInfo{white-space:nowrap;cursor:help}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 10px;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.meta{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.desk{display:grid;grid-template-columns:var(--left,58%) 8px minmax(0,1fr);min-height:0}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.side{display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0}
+.split{position:relative;touch-action:none}
+.split::after{content:"";position:absolute;border-radius:2px;background:var(--line)}
+.split-v{cursor:col-resize}.split-v::after{left:3px;top:40%;width:2px;height:20%}
+.split-h{cursor:row-resize}.split-h::after{top:3px;left:40%;height:2px;width:20%}
+.split:hover::after{background:var(--accent)}
+.pane-head{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);min-height:38px}
+.pane-title{font-weight:600;font-size:13px}
+.tabs{display:flex;gap:2px}
+.tab{border:0;background:transparent;padding:5px 10px;border-radius:5px;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"]{background:var(--accent-soft);color:var(--ink)}
+.count{font-family:var(--f-mono);font-size:11px;margin-left:4px}
+
+/* Paper */
+#viewer{flex:1;overflow:auto;background:var(--desk);padding:16px 0;position:relative}
+.page{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.page canvas{display:block}
+.hlLayer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.hl{position:absolute;background:var(--hl);mix-blend-mode:multiply;border-radius:2px}
+.hl.has-note{box-shadow:inset 0 -2px 0 rgba(200,120,0,.9)}
+.hl.on{background:var(--hl-on)}
+.hl[data-c="red"]{background:rgba(255,90,90,.36)} .hl[data-c="red"].on{background:rgba(240,60,60,.55)}
+.hl[data-c="green"]{background:rgba(70,200,110,.36)} .hl[data-c="green"].on{background:rgba(40,175,85,.55)}
+.sw{width:22px;height:22px;min-width:22px;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer;background:var(--c)}
+.sw[aria-pressed="true"]{border-color:var(--ink)}
+.sw[data-c="yellow"]{--c:#f5c400} .sw[data-c="red"]{--c:#f06262} .sw[data-c="green"]{--c:#3fbf70}
+#selBar .sw{margin:4px 2px}
+.swatches{display:flex;gap:6px;align-items:center}
+.hl-filter{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.hl-filter button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:2px 9px 2px 5px;font-size:12px;color:var(--muted);cursor:pointer}
+.hl-filter button[data-c="all"]{padding-left:9px}
+.hl-filter button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--accent-soft)}
+.hl-filter .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.hl-filter [data-c="yellow"]{--c:#f5c400} .hl-filter [data-c="red"]{--c:#f06262} .hl-filter [data-c="green"]{--c:#3fbf70}
+.pin{position:absolute;width:16px;height:16px;border-radius:50%;background:#e0a100;color:#1a1e25;font:600 10px/16px var(--f-mono);text-align:center;transform:translate(-50%,-60%)}
+.textLayer{position:absolute;text-align:initial;inset:0;overflow:hidden;line-height:1;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2}
+.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
+.textLayer ::selection{background:rgba(31,122,92,.28)}
+.textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none}
+.empty{margin:auto;max-width:42ch;padding:24px;text-align:center;color:var(--muted);line-height:1.5}
+
+/* Notes */
+#notesBody,#hlBody{flex:1;overflow:auto;padding:14px 18px 24px}
+.md{font-family:var(--f-read);font-size:15.5px;line-height:1.58;min-width:0;overflow-wrap:anywhere}
+.md h1{font-size:21px;line-height:1.25;margin:.2em 0 .6em;text-wrap:balance}
+.md h2{font-family:var(--f-ui);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:1.6em 0 .5em}
+.md h3{font-size:16px;margin:1.2em 0 .3em}
+.md p,.md ul,.md ol{margin:.5em 0}
+.md ul,.md ol{padding-left:1.3em}
+.md li{margin:.2em 0}
+.md code{font-family:var(--f-mono);font-size:.82em;background:var(--bubble);padding:1px 4px;border-radius:3px}
+.md table{border-collapse:collapse;font-family:var(--f-ui);font-size:12.5px;font-variant-numeric:tabular-nums;display:block;overflow-x:auto;max-width:100%}
+.md th,.md td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
+.md th{color:var(--muted);font-weight:500}
+.md a{color:var(--accent)}
+.md blockquote{margin:.6em 0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+#notesEdit{flex:1;border:0;padding:14px 18px;resize:none;font-family:var(--f-mono);font-size:12.5px;line-height:1.55;background:var(--panel);outline:none}
+.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%{background:var(--accent-soft)}100%{background:transparent}}
+
+.hl-item{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.hl-item:hover .quote{color:var(--ink)}
+.hl-item .quote{font-family:var(--f-read);font-size:14px;line-height:1.45;color:var(--muted);border-left:3px solid #e0b400;padding-left:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hl-item .note{font-size:13px;line-height:1.45;white-space:pre-wrap}
+.hl-item .hl-top{display:flex;align-items:center;gap:6px}
+.hl-item .rv-add{margin-left:auto;padding:1px 8px;font-size:12px}
+.hl-item .rv-in{font-family:var(--f-mono);font-size:10.5px;color:var(--accent)}
+#rvMenu{display:grid;padding:4px;z-index:58;min-width:150px}
+#rvMenu .rv-h{font-size:11px;color:var(--muted);padding:4px 8px 2px}
+#rvMenu button{border:0;background:transparent;text-align:left;padding:6px 10px;border-radius:5px}
+#rvMenu button:hover,#rvMenu button:focus-visible{background:var(--bubble)}
+.kbd{font-size:11px;color:var(--muted)}
+
+/* Review: your final review for papers under review/ (saved to <paper>.review.md) */
+#reviewBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.rv-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+.rv-bar select{border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--panel)}
+.rv-bar .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.rv-bar .seg button{border:0;background:transparent;padding:4px 10px;color:var(--muted)}
+.rv-bar .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+.rv-bar .grow{flex:1}
+#reviewEdit{flex:1;min-height:0;border:0;padding:14px 18px;resize:none;font-family:var(--f-mono);font-size:12.5px;line-height:1.6;background:var(--panel);outline:none}
+#reviewPreview{flex:1;overflow:auto;padding:14px 18px 24px}
+/* side by side: notes/highlights/chat on the left, review on the right */
+.side.rv-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#reviewPane .pane-title{margin-right:auto}
+.btn.icon{display:inline-flex;align-items:center;justify-content:center;padding:4px 6px}
+#splitBtn[aria-pressed="true"],#unsplitBtn{color:var(--ink);border-color:var(--line);background:var(--accent-soft)}
+.rv-foot{display:flex;gap:10px;padding:5px 12px;border-top:1px solid var(--line)}
+.rv-pill{font-family:var(--f-mono);font-size:10.5px;padding:1px 6px;border-radius:999px;margin-left:6px;background:var(--bubble);color:var(--muted);vertical-align:1px}
+.rv-pill[data-s="final"]{background:var(--accent-soft);color:var(--accent)}
+.rv-pill[data-s="submitted"]{background:var(--accent);color:var(--accent-ink)}
+
+/* Chat */
+#chatBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#chatLog{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:92%;line-height:1.5;min-width:0}
+.msg.user{align-self:flex-end;background:var(--bubble);padding:8px 12px;border-radius:10px 10px 2px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.assistant{align-self:flex-start;font-family:var(--f-read);font-size:15px}
+.msg.assistant .md{font-size:15px}
+.msg.assistant .md > :first-child{margin-top:0}
+.offer{display:flex;gap:6px;align-self:flex-start;margin-top:-4px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-family:var(--f-mono);font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0}
+.thinking{color:var(--muted);font-family:var(--f-ui);font-size:13px}
+.err{color:var(--danger);font-size:13px}
+form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;align-items:flex-end}
+#chatIn{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:160px;background:var(--panel);line-height:1.4}
+.hint{font-size:12px;color:var(--muted);padding:0 14px 8px}
+
+/* Floating UI */
+[hidden]{display:none!important}
+.float{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+#selBar{display:flex;gap:2px;padding:3px}
+#selBar .btn{border:0}
+#pop{width:min(340px,calc(100vw - 32px));padding:12px;display:grid;gap:8px}
+#pop .quote{font-family:var(--f-read);font-size:13.5px;line-height:1.45;color:var(--muted);max-height:6.5em;overflow:auto;border-left:3px solid #e0b400;padding-left:8px}
+#popNote{width:100%;min-height:70px;resize:vertical;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--panel)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row .grow{flex:1}
+.btn.danger{color:var(--danger)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:7px 14px;border-radius:6px;font-size:13px;z-index:60}
+
+.mtabs{display:none}
+@media (max-width:760px){
+  .mtabs{display:flex;gap:4px}
+  .desk{display:block;position:relative}
+  .split{display:none}
+  .desk > .pane, .side{position:absolute;inset:0}
+  .side{display:block}
+  .side > .pane{position:absolute;inset:0}
+  .app:not([data-pane="paper"]) #paperPane{visibility:hidden}
+  .app:not([data-pane="notes"]):not([data-pane="chat"]) #notesPane{visibility:hidden}
+  .tools .zoom{display:none}
+}
+@media (prefers-reduced-motion: reduce){.flash{animation:none}}
+</style>
+
+<div class="app" id="app" data-pane="paper">
+  <header>
+    <span class="brand">Reading Desk</span>
+    <div class="picker">
+      <button id="paperSel" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Choose a paper"><span class="lbl">Loading papers…</span><span aria-hidden="true">▾</span></button>
+      <div class="float" id="paperMenu" hidden>
+        <input id="paperFind" placeholder="Filter papers" aria-label="Filter papers" autocomplete="off">
+        <div id="paperTree" role="tree"></div>
+      </div>
+    </div>
+    <form class="add" id="addForm" autocomplete="off">
+      <input id="addIn" placeholder="category url, e.g. s2t/ctc https://arxiv.org/abs/…" aria-label="Add a paper: category, a space, then its URL">
+      <button class="btn" type="submit">Add</button>
+      <span class="meta" id="queueInfo"></span>
+    </form>
+    <div class="tools">
+      <span class="meta" id="pageInfo"></span>
+      <button class="btn zoom" id="zoomOut" aria-label="Zoom out">−</button>
+      <span class="meta zoom" id="zoomPct">100%</span>
+      <button class="btn zoom" id="zoomFit">Fit width</button>
+      <button class="btn zoom" id="zoomIn" aria-label="Zoom in">+</button>
+    </div>
+    <div class="mtabs tabs" role="tablist" aria-label="Panels">
+      <button class="tab" data-m="paper" aria-selected="true">Paper</button>
+      <button class="tab" data-m="notes" aria-selected="false">Notes</button>
+      <button class="tab" data-m="chat" aria-selected="false">Chat</button>
+    </div>
+  </header>
+
+  <main class="desk" id="desk">
+    <section class="pane" id="paperPane" aria-label="Paper">
+      <div id="viewer"><div class="empty" id="viewerEmpty">Loading the paper…</div></div>
+    </section>
+    <div class="split split-v" id="splitV" role="separator" aria-orientation="vertical" aria-label="Resize paper and notes"></div>
+    <div class="side">
+      <section class="pane" id="notesPane" aria-label="Notes">
+        <div class="pane-head">
+          <div class="tabs" role="tablist">
+            <button class="tab" id="tabNotes" aria-selected="true">Notes</button>
+            <button class="tab" id="tabHl" aria-selected="false">Highlights<span class="count" id="hlCount">0</span></button>
+            <button class="tab" id="tabChat" aria-selected="false">Chat</button>
+            <button class="tab" id="tabReview" aria-selected="false" hidden>Review</button>
+          </div>
+          <span class="meta" id="notesStamp" style="margin-left:auto"></span>
+          <span class="meta" id="chatState" style="margin-left:auto" hidden></span>
+          <button class="btn ghost" id="editBtn">Edit</button>
+          <button class="btn ghost icon" id="splitBtn" aria-pressed="false" title="Review side by side" aria-label="Show the review side by side with notes, highlights and chat" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="8" y1="2.5" x2="8" y2="13.5"/></svg></button>
+        </div>
+        <div id="notesBody" class="md"><p class="thinking">Loading notes…</p></div>
+        <textarea id="notesEdit" hidden aria-label="Edit notes markdown"></textarea>
+        <div id="hlBody" hidden></div>
+        <div id="reviewBody" hidden>
+          <div class="rv-bar">
+            <select id="rvStatus" aria-label="Review status">
+              <option value="drafting">Drafting</option>
+              <option value="final">Final</option>
+              <option value="submitted">Submitted</option>
+            </select>
+            <span class="seg" role="group" aria-label="View"><button type="button" id="rvWrite" aria-pressed="true">Write</button><button type="button" id="rvPrev" aria-pressed="false">Preview</button></span>
+            <span class="grow"></span>
+            <button class="btn ghost" id="rvDraft" title="Paste Claude's draft from the notes in at the end">Insert draft</button>
+            <button class="btn ghost" id="rvCopy" title="Copy the review as Markdown">Copy</button>
+            <button class="btn ghost" id="rvCopyPlain" title="Copy without Markdown symbols, for forms that don't render Markdown">Copy plain</button>
+          </div>
+          <textarea id="reviewEdit" aria-label="Final review (Markdown)" spellcheck="true" placeholder="Write your review here (Markdown). It saves as you type.&#10;&#10;In Highlights, or on a highlight in the paper, use Review ▾ to add a passage with its section, page and your comment to Summary, Strengths, Weaknesses or Questions. The heading is created if it isn't here yet.&#10;&#10;Insert draft (top right) adds Claude's draft from the notes."></textarea>
+          <div id="reviewPreview" class="md" hidden></div>
+          <div class="rv-foot"><span class="meta" id="rvCount"></span><span class="grow"></span><span class="meta" id="rvSaved"></span></div>
+        </div>
+        <div id="chatBody" hidden>
+        <div id="chatLog"></div>
+        <form class="composer" id="composer">
+          <textarea id="chatIn" rows="2" placeholder="Ask a question. Select text in the paper to quote it."></textarea>
+          <button class="btn primary" id="sendBtn" type="submit">Send</button>          <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+        </form>
+        </div>
+      </section>
+      <section class="pane" id="reviewPane" aria-label="Review" hidden>
+        <div class="pane-head"><span class="pane-title">Review</span><button class="btn ghost icon" id="unsplitBtn" aria-pressed="true" title="Back to tabs" aria-label="Put the review back as a tab"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="8" y1="2.5" x2="8" y2="13.5"/></svg></button></div>
+      
+    </div>
+  </main>
+</div>
+
+<div class="float" id="selBar" hidden>
+  <button class="sw" data-c="yellow" title="Highlight yellow" aria-label="Highlight yellow"></button>
+  <button class="sw" data-c="red" title="Highlight red" aria-label="Highlight red"></button>
+  <button class="sw" data-c="green" title="Highlight green" aria-label="Highlight green"></button>
+  <button class="btn" id="selNote">Comment</button>
+  <button class="btn" id="selAsk">Chat</button></div>
+<div class="float" id="pop" hidden>
+  <div class="row"><span class="meta" id="popMeta"></span><span class="swatches" id="popColors">
+    <button class="sw" data-c="yellow" aria-label="Yellow"></button><button class="sw" data-c="red" aria-label="Red"></button><button class="sw" data-c="green" aria-label="Green"></button></span><span class="grow"></span><button class="btn ghost" id="popClose" aria-label="Close">✕</button></div>
+  <div class="quote" id="popQuote"></div>
+  <textarea id="popNote" placeholder="Add a comment (Enter saves, Shift+Enter for a new line)"></textarea>
+  <div class="row">
+    <button class="btn danger" id="popDel">Delete</button>
+    <span class="grow"></span>
+    <button class="btn" id="popReview" aria-haspopup="true" hidden>Review ▾</button>
+    <button class="btn" id="popAsk">Chat</button>
+  </div>
+</div>
+<div class="float" id="rvMenu" hidden role="menu" aria-label="Add to review">
+  <div class="rv-h">Add to review as a bullet</div>
+  <button role="menuitem" data-k="summary">Summary</button>
+  <button role="menuitem" data-k="strengths">Strengths</button>
+  <button role="menuitem" data-k="weaknesses">Weaknesses</button>
+  <button role="menuitem" data-k="questions">Questions</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+const app = $("#app"), viewer = $("#viewer");
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+};
+const S = {
+  db:null, sample:null, slug:null, paper:null, pdfPath:null,
+  annots:[], chat:[], pages:[], zoom:1, scale:1, paperText:"",
+  streaming:false, ctl:null, paperUnsubs:[], editing:false, pending:null, popId:null,
+};
+
+function toast(msg){
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 2200);
+}
+function md(src){ return DOMPurify.sanitize(marked.parse(src || "", {gfm:true})); }
+// one write at a time per document
+const queues = {};
+function serial(key, fn){ const p = (queues[key] || Promise.resolve()).then(fn); queues[key] = p.catch(() => {}); return p; }
+const use = (n) => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+
+/* ---------- Layout: splits and phone tabs ---------- */
+function initLayout(){
+  const desk = $("#desk"), side = document.querySelector(".side");
+  const l = store.get("desk.left");
+  if (l) desk.style.setProperty("--left", l);
+  setNotesTab(store.get("desk.tab") || "notes");
+  const drag = (el, onMove, done) => el.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const mv = (ev) => onMove(ev);
+    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); done(); };
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up);
+  });
+  drag($("#splitV"), (e) => {
+    const r = desk.getBoundingClientRect();
+    const pct = Math.min(80, Math.max(25, (e.clientX - r.left) / r.width * 100));
+    desk.style.setProperty("--left", pct.toFixed(1) + "%");
+  }, () => { store.set("desk.left", desk.style.getPropertyValue("--left")); refit(); });
+  document.querySelectorAll(".mtabs .tab").forEach((b) => b.onclick = () => showPane(b.dataset.m));
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(refit, 200); });
+}
+function showPane(m){
+  app.dataset.pane = m;
+  if (m === "notes" && S.tab === "chat") setNotesTab("notes"); else if (m === "chat") setNotesTab("chat");
+  document.querySelectorAll(".mtabs .tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.m === m)));
+  if (m === "paper") refit();
+}
+
+/* ---------- Papers ---------- */
+async function boot(){
+  initLayout();
+  const [db, sample] = await Promise.all([use("db"), use("sample")]);
+  S.db = db; S.sample = sample;
+  if (!sample) { $("#chatState").textContent = "chat unavailable here"; }
+  if (!db) {
+    $("#paperSel .lbl").textContent = "Open this page in Claude to load your papers";
+    $("#viewerEmpty").textContent = "Your papers live in this page's store, which only loads inside Claude. Open the artifact link while signed in.";
+    $("#notesBody").innerHTML = '<p class="thinking">Notes load from the same store.</p>';
+    return;
+  }
+  db.collection("papers").onSnapshot((snap) => {
+    const papers = snap.docs.map((d) => ({ id:d.id, ...d.data() })).sort((a,b) => String(b.added||"").localeCompare(String(a.added||"")));
+    S.papers = papers;
+    if (!papers.length) { $("#paperSel .lbl").textContent = "No papers yet"; $("#viewerEmpty").textContent = "No papers yet. Send Claude a link and it will add one here."; return; }
+    const want = S.slug || store.get("desk.paper");
+    const pick = papers.some((p) => p.id === want) ? want : papers[0].id;
+    if (pick !== S.slug) selectPaper(pick); else renderPicker();
+  }, () => toast("Couldn't load the paper list."));
+  let seen = null;
+  db.collection("requests").onSnapshot((snap) => {
+    const reqs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const by = (st) => reqs.filter((r) => r.status === st);
+    const a = by("adding"), q = by("queued"), f = by("failed");
+    const el = $("#queueInfo");
+    el.textContent = [a.length ? "adding a paper…" : "", q.length ? `${q.length} queued` : "", f.length ? `${f.length} failed` : ""].filter(Boolean).join(" · ");
+    el.title = [...a.map((r) => `Adding: ${r.category} ${r.url}`), ...q.map((r) => `Queued: ${r.category} ${r.url}`), ...f.map((r) => `Failed: ${r.category} ${r.url}${r.note ? " (" + r.note + ")" : ""}`)].join("\n");
+    // announce papers that finished while the page is open
+    if (seen) for (const r of reqs) {
+      if (seen[r.id] === r.status) continue;
+      if (r.status === "done" && seen[r.id]) toast(`Added ${r.title || r.slug} to the paper list.`);
+      if (r.status === "failed" && seen[r.id]) toast(`Couldn't add ${r.url}: ${r.note || "unknown error"}`);
+    }
+    seen = Object.fromEntries(reqs.map((r) => [r.id, r.status]));
+  }, () => {});
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- Paper picker: topic tree ---------- */
+const paperName = (p) => p.short || p.title || p.id;
+const isReview = (p) => /^review(\/|$)/i.test(String(p?.topic || ""));
+function renderPicker(){
+  const papers = S.papers || [], cur = papers.find((p) => p.id === S.slug);
+  if (cur) {
+    const lbl = $("#paperSel .lbl"); lbl.replaceChildren();
+    if (cur.topic) { const t = document.createElement("span"); t.className = "topic"; t.textContent = cur.topic + " · "; lbl.append(t); }
+    lbl.append(paperName(cur));
+  }
+  if (!$("#paperMenu").hidden) renderTree();
+}
+function renderTree(){
+  const box = $("#paperTree"), q = $("#paperFind").value.trim().toLowerCase();
+  const papers = S.papers || [];
+  const item = (p, showPath) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "item"; b.dataset.id = p.id;
+    b.setAttribute("aria-current", String(p.id === S.slug));
+    b.textContent = paperName(p);
+    if (isReview(p) && (p.reviewStatus === "final" || p.reviewStatus === "submitted")) { const pl = document.createElement("span"); pl.className = "rv-pill"; pl.dataset.s = p.reviewStatus; pl.textContent = p.reviewStatus; b.append(pl); }
+    if (showPath && p.topic) { const s = document.createElement("span"); s.className = "path"; s.textContent = p.topic; b.append(s); }
+    b.title = p.title || "";
+    return b;
+  };
+  if (q) {
+    const hits = papers.filter((p) => [p.title, p.short, p.topic, p.venue].some((v) => String(v || "").toLowerCase().includes(q)));
+    if (!hits.length) { box.innerHTML = '<div class="none">No papers match.</div>'; return; }
+    box.replaceChildren(...hits.map((p) => item(p, true)));
+    return;
+  }
+  // build the tree: each "/" in a topic is one level; papers sit at their deepest topic
+  const root = { kids: {}, papers: [] };
+  for (const p of papers) {
+    let node = root;
+    for (const seg of String(p.topic || "(no topic)").split("/").filter(Boolean)) node = node.kids[seg] ||= { kids: {}, papers: [] };
+    node.papers.push(p);
+  }
+  const count = (n) => n.papers.length + Object.values(n.kids).reduce((a, k) => a + count(k), 0);
+  const closed = new Set(JSON.parse(store.get("desk.closedTopics") || "[]"));
+  const curTopic = (papers.find((p) => p.id === S.slug)?.topic || "");
+  const build = (node, path, depth) => {
+    const out = [];
+    for (const name of Object.keys(node.kids).sort((a, b) => a.localeCompare(b))) {
+      const k = node.kids[name], full = path ? path + "/" + name : name;
+      const d = document.createElement("details");
+      d.style.setProperty("--ind", depth ? "12px" : "0");
+      // folders start open; ones you collapse stay collapsed, except the current paper's
+      d.open = !closed.has(full) || curTopic === full || curTopic.startsWith(full + "/");
+      const sm = document.createElement("summary");
+      sm.append(name + "/"); const n = document.createElement("span"); n.className = "n"; n.textContent = count(k); sm.append(n);
+      d.append(sm, ...build(k, full, depth + 1));
+      d.addEventListener("toggle", () => {
+        const c = new Set(JSON.parse(store.get("desk.closedTopics") || "[]"));
+        d.open ? c.delete(full) : c.add(full);
+        store.set("desk.closedTopics", JSON.stringify([...c]));
+      });
+      out.push(d);
+    }
+    out.push(...node.papers.map((p) => item(p, false)));
+    return out;
+  };
+  box.replaceChildren(...build(root, "", 0));
+}
+function openPicker(){
+  $("#paperMenu").hidden = false; $("#paperSel").setAttribute("aria-expanded", "true");
+  $("#paperFind").value = ""; renderTree();
+  $("#paperTree .item[aria-current='true']")?.scrollIntoView({ block: "nearest" });
+  $("#paperFind").focus();
+}
+function closePicker(){ $("#paperMenu").hidden = true; $("#paperSel").setAttribute("aria-expanded", "false"); }
+$("#paperSel").onclick = () => $("#paperMenu").hidden ? openPicker() : closePicker();
+$("#paperFind").addEventListener("input", renderTree);
+$("#paperFind").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { const first = $("#paperTree .item"); if (first) first.click(); }
+  if (e.key === "ArrowDown") { e.preventDefault(); $("#paperTree .item")?.focus(); }
+});
+$("#paperTree").addEventListener("click", (e) => {
+  const b = e.target.closest(".item"); if (!b) return;
+  closePicker(); $("#paperSel").focus();
+  if (b.dataset.id !== S.slug) selectPaper(b.dataset.id);
+});
+$("#paperTree").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const items = [...document.querySelectorAll("#paperTree .item, #paperTree summary")].filter((el) => el.offsetParent);
+  const i = items.indexOf(document.activeElement); if (i < 0) return;
+  e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
+});
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".picker")) closePicker(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#paperMenu").hidden) { closePicker(); $("#paperSel").focus(); } });
+
+function selectPaper(slug){
+  flushReview();
+  S.paperUnsubs.forEach((u) => u()); S.paperUnsubs = [];
+  S.rv = { slug, dirty:false, saved:null }; $("#reviewEdit").value = "";
+  S.slug = slug; store.set("desk.paper", slug); renderPicker();
+  S.annots = []; S.chat = []; S.paper = null; renderChat(); renderHlList();
+  if (S.ctl) S.ctl.abort();
+  const db = S.db;
+  S.paperUnsubs.push(db.doc("papers/" + slug).onSnapshot((d) => {
+    if (!d.exists) return;
+    S.paper = d.data();
+    if (S.paper.pdf && S.paper.pdf !== S.pdfPath) loadPdf(S.paper.pdf);
+    renderNotes(); renderReview();
+  }));
+  S.paperUnsubs.push(db.collection(`papers/${slug}/annotations`).onSnapshot((snap) => {
+    S.annots = snap.docs.map((d) => ({ id:d.id, ...d.data() })).sort((a,b) => (a.page - b.page) || ((a.rects?.[0]?.y||0) - (b.rects?.[0]?.y||0)));
+    S.pages.forEach(drawHighlights); renderHlList();
+  }));
+  S.paperUnsubs.push(db.doc(`papers/${slug}/chat/log`).onSnapshot((d) => {
+    // snapshot bodies are frozen: copy before keeping; skip while a send is in flight or our own write is pending
+    if (S.streaming || d.metadata?.hasPendingWrites) return;
+    S.chat = d.exists ? [...(d.data().messages || [])] : [];
+    renderChat();
+  }));
+}
+
+/* ---------- PDF ---------- */
+let loadToken = 0, io = null;
+async function loadPdf(path){
+  const token = ++loadToken; S.pdfPath = path; S.paperText = ""; S.headings = null;
+  viewer.innerHTML = '<div class="empty">Loading the paper…</div>';
+  let doc;
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    doc = await pdfjsLib.getDocument({ url: path }).promise;
+  } catch (e) {
+    viewer.innerHTML = `<div class="empty">Couldn't open ${escapeHtml(path)}. Ask Claude to republish the page with this paper's PDF.</div>`;
+    return;
+  }
+  if (token !== loadToken) return;
+  viewer.innerHTML = "";
+  S.pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    if (token !== loadToken) return;
+    const div = document.createElement("div"); div.className = "page"; div.dataset.page = i;
+    viewer.append(div);
+    S.pages.push({ n:i, page, vp1: page.getViewport({ scale:1 }), div, rendered:0, task:null });
+  }
+  io?.disconnect();
+  io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) renderPage(S.pages[+e.target.dataset.page - 1]); }), { root: viewer, rootMargin: "900px 0px" });
+  S.pages.forEach((p) => io.observe(p.div));
+  refit();
+  extractText(doc, token);
+}
+function refit(){
+  if (!S.pages.length || !viewer.clientWidth) return;
+  S.scale = S.zoom * CSS_UNITS;
+  $("#zoomPct").textContent = Math.round(S.zoom * 100) + "%";
+  S.pages.forEach((p) => {
+    p.div.style.width = Math.floor(p.vp1.width * S.scale) + "px";
+    p.div.style.height = Math.floor(p.vp1.height * S.scale) + "px";
+    if (p.rendered && p.rendered !== S.scale) { p.rendered = 0; if (isNear(p.div)) renderPage(p); }
+  });
+  updatePageInfo();
+}
+function isNear(el){ const r = el.getBoundingClientRect(), v = viewer.getBoundingClientRect(); return r.bottom > v.top - 900 && r.top < v.bottom + 900; }
+async function renderPage(p){
+  if (!p || p.rendered === S.scale) return;
+  const scale = S.scale; p.rendered = scale;
+  const vp = p.page.getViewport({ scale });
+  const dpr = window.devicePixelRatio || 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(vp.width * dpr); canvas.height = Math.floor(vp.height * dpr);
+  canvas.style.width = Math.floor(vp.width) + "px"; canvas.style.height = Math.floor(vp.height) + "px";
+  const hl = document.createElement("div"); hl.className = "hlLayer";
+  const tl = document.createElement("div"); tl.className = "textLayer"; tl.style.setProperty("--scale-factor", scale);
+  try { p.task?.cancel(); } catch {}
+  p.task = p.page.render({ canvasContext: canvas.getContext("2d"), viewport: vp, transform: dpr !== 1 ? [dpr,0,0,dpr,0,0] : null });
+  try { await p.task.promise; } catch { return; }
+  if (p.rendered !== scale) return;
+  p.div.replaceChildren(canvas, hl, tl);
+  try {
+    const tc = await p.page.getTextContent();
+    pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] });
+  } catch {}
+  drawHighlights(p);
+}
+async function extractText(doc, token){
+  const parts = [], lines = [];
+  for (const p of S.pages) {
+    const tc = await p.page.getTextContent();
+    if (token !== loadToken) return;
+    parts.push(`[page ${p.n}]\n` + tc.items.map((it) => it.str + (it.hasEOL ? "\n" : "")).join(""));
+    // group text items into lines (same baseline, same column) for heading detection
+    const W = p.vp1.width, H = p.vp1.height, byLine = new Map();
+    for (const it of tc.items) {
+      if (!it.str || !it.transform) continue;
+      const x = it.transform[4] / W, y = 1 - it.transform[5] / H, col = x >= 0.5 ? 1 : 0;
+      const k = col + ":" + Math.round(y * 400);
+      const l = byLine.get(k) || { page: p.n, col, x, y, parts: [] };
+      l.x = Math.min(l.x, x); l.parts.push([x, it.str]); byLine.set(k, l);
+    }
+    for (const l of byLine.values()) { l.text = l.parts.sort((a, b) => a[0] - b[0]).map((q) => q[1]).join(" ").replace(/\s+/g, " ").trim(); lines.push(l); }
+  }
+  S.paperText = parts.join("\n\n").slice(0, 170000);
+  S.headings = findHeadings(lines);
+  renderHlList();
+}
+// section headings like "2. METHOD", "3.1 Setup", "III. EXPERIMENTS", "Abstract", "References"
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+function findHeadings(lines){
+  lines.sort((a, b) => (a.page - b.page) || (a.col - b.col) || (a.y - b.y));
+  const out = []; let last = null;
+  const cmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] ?? -1) - (b[i] ?? -1); if (d) return d; } return 0; };
+  for (const l of lines) {
+    const t = l.text;
+    if (t.length > 80) continue;
+    let m = t.match(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+([A-Z][A-Za-z][^]*)$/), num = null, label;
+    if (m && !/\d\s+\d/.test(m[2]) && (m[2].match(/\d/g) || []).length < 4 && !/[.:;,]$/.test(m[2])) num = m[1].split(".").map(Number), label = m[1];
+    else if ((m = t.match(/^(X{0,1}(?:IX|IV|V?I{0,3}))\.\s+([A-Z][A-Z \-&:]{2,})$/)) && m[1]) num = [ROMAN.indexOf(m[1]) + 1], label = m[1];
+    else if (/^(abstract|references|bibliography|acknowledge?ments?|appendix)\b/i.test(t) && t.length < 30) { out.push({ page:l.page, col:l.col, y:l.y, label: t.replace(/[.:]$/, "") }); continue; }
+    if (!num || num[0] < 1 || num[0] > 15) continue;
+    // keep the numbering in order, so table rows and list items don't count as sections
+    if (last && cmp(num, last) <= 0) continue;
+    if (last && num[0] > last[0] + 2) continue;
+    last = num; out.push({ page:l.page, col:l.col, y:l.y, label: "Sec. " + label });
+  }
+  return out;
+}
+function sectionOf(a){
+  const r = (a.rects || [])[0]; if (!r || !S.headings) return "";
+  const col = r.x >= 0.5 ? 1 : 0; let hit = null;
+  for (const h of S.headings) {
+    const before = h.page < r.p || (h.page === r.p && (h.col < col || (h.col === col && h.y <= r.y + 0.01)));
+    if (before) hit = h; else break;
+  }
+  return hit ? hit.label : "";
+}
+function updatePageInfo(){
+  if (!S.pages.length) { $("#pageInfo").textContent = ""; return; }
+  const top = viewer.scrollTop + 40;
+  let cur = 1; for (const p of S.pages) { if (p.div.offsetTop <= top) cur = p.n; else break; }
+  $("#pageInfo").textContent = `p. ${cur} / ${S.pages.length}`;
+}
+viewer.addEventListener("scroll", () => { updatePageInfo(); hideSelBar(); }, { passive:true });
+// zoom is a fixed level (100% = actual size); resizing the panel never changes it, only Fit width does
+const CSS_UNITS = 96 / 72;
+const setZoom = (z) => { S.zoom = Math.min(4, Math.max(0.25, z)); store.set("desk.zoom", String(S.zoom)); refit(); };
+S.zoom = parseFloat(store.get("desk.zoom")) || 1;
+$("#zoomIn").onclick = () => setZoom(S.zoom * 1.1);
+$("#zoomOut").onclick = () => setZoom(S.zoom / 1.1);
+$("#zoomFit").onclick = () => { if (S.pages.length) setZoom((viewer.clientWidth - 32) / S.pages[0].vp1.width / CSS_UNITS); };
+
+/* ---------- Highlights ---------- */
+function drawHighlights(p){
+  const layer = p.div.querySelector(".hlLayer"); if (!layer) return;
+  layer.replaceChildren();
+  S.annots.forEach((a, idx) => {
+    const rs = (a.rects || []).filter((r) => r.p === p.n);
+    rs.forEach((r, i) => {
+      const d = document.createElement("div");
+      d.className = "hl" + (a.comment ? " has-note" : "") + (S.popId === a.id ? " on" : "");
+      if (a.color && a.color !== "yellow") d.dataset.c = a.color;
+      Object.assign(d.style, { left: r.x*100 + "%", top: r.y*100 + "%", width: r.w*100 + "%", height: r.h*100 + "%" });
+      layer.append(d);
+      if (a.comment && i === rs.length - 1) {
+        const pin = document.createElement("div"); pin.className = "pin"; pin.textContent = "✎";
+        Object.assign(pin.style, { left: (r.x + r.w)*100 + "%", top: r.y*100 + "%" });
+        layer.append(pin);
+      }
+    });
+  });
+}
+function selectionInfo(){
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+  if (!startEl?.closest(".textLayer")) return null;
+  const text = sel.toString().replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const pageBoxes = S.pages.map((p) => ({ n:p.n, r:p.div.getBoundingClientRect() }));
+  const rects = [];
+  for (const cr of range.getClientRects()) {
+    if (cr.width < 1 || cr.height < 1 || cr.height > 80) continue;
+    const cx = cr.left + cr.width/2, cy = cr.top + cr.height/2;
+    const pb = pageBoxes.find((b) => cx >= b.r.left && cx <= b.r.right && cy >= b.r.top && cy <= b.r.bottom);
+    if (!pb) continue;
+    const r = { p:pb.n, x:(cr.left - pb.r.left)/pb.r.width, y:(cr.top - pb.r.top)/pb.r.height, w:cr.width/pb.r.width, h:cr.height/pb.r.height };
+    if (!rects.some((q) => q.p === r.p && Math.abs(q.x-r.x) < .002 && Math.abs(q.y-r.y) < .002 && Math.abs(q.w-r.w) < .002)) rects.push(r);
+  }
+  if (!rects.length) return null;
+  const last = range.getBoundingClientRect();
+  return { text, rects, page: rects[0].p, anchor: last };
+}
+function placeFloat(el, x, y){
+  el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w/2)) + "px";
+  el.style.top = (y + h + 12 > window.innerHeight ? Math.max(8, y - h - 36) : y + 8) + "px";
+}
+// on-screen box around all of an annotation's rects
+function annotBox(a){
+  let box = null;
+  for (const q of a.rects || []) {
+    const p = S.pages[q.p - 1]; if (!p) continue;
+    const r = p.div.getBoundingClientRect();
+    const b = { left:r.left + q.x*r.width, top:r.top + q.y*r.height, right:r.left + (q.x+q.w)*r.width, bottom:r.top + (q.y+q.h)*r.height };
+    box = box ? { left:Math.min(box.left,b.left), top:Math.min(box.top,b.top), right:Math.max(box.right,b.right), bottom:Math.max(box.bottom,b.bottom) } : b;
+  }
+  return box;
+}
+// above the box so the highlighted text stays readable; below it if there's no room above
+function placeAround(el, box){
+  el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight, gap = 10;
+  el.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, (box.left + box.right)/2 - w/2)) + "px";
+  const top = box.top - h - gap >= 8 ? box.top - h - gap
+    : box.bottom + gap + h <= window.innerHeight - 8 ? box.bottom + gap
+    : Math.max(8, box.top - h - gap);
+  el.style.top = top + "px";
+}
+function hideSelBar(){ $("#selBar").hidden = true; }
+document.addEventListener("pointerup", (e) => {
+  if (e.target.closest(".float")) return;
+  setTimeout(() => {
+    const info = selectionInfo();
+    if (!info) { hideSelBar(); return; }
+    S.pending = info;
+    placeFloat($("#selBar"), info.anchor.left + info.anchor.width/2, info.anchor.bottom);
+  }, 10);
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("#selBar")) hideSelBar();
+  if (!e.target.closest("#pop, #rvMenu") && !e.target.closest(".page")) closePop();
+});
+const HL_COLORS = { yellow:"#e0b400", red:"#e05252", green:"#2fa862" };
+const hlColor = () => HL_COLORS[store.get("desk.hlColor")] ? store.get("desk.hlColor") : "yellow";
+async function saveAnnot(info, comment, color){
+  if (!S.db || !S.slug) return null;
+  try {
+    const ref = await S.db.collection(`papers/${S.slug}/annotations`).add({ page: info.page, rects: info.rects, text: info.text.slice(0, 4000), comment: comment || "", color: color || hlColor(), createdAt: new Date().toISOString() });
+    return ref.id;
+  } catch (e) { toast(e?.code === "quota_exceeded" ? "The store is full. Delete some highlights first." : "Couldn't save the highlight."); return null; }
+}
+document.querySelectorAll("#selBar .sw").forEach((b) => b.onclick = async () => {
+  const i = S.pending, c = b.dataset.c; hideSelBar(); getSelection().removeAllRanges();
+  store.set("desk.hlColor", c);
+  if (i) await saveAnnot(i, "", c);
+});
+document.querySelectorAll("#popColors .sw").forEach((b) => b.onclick = async () => {
+  const id = S.popId, c = b.dataset.c; if (!id) return;
+  store.set("desk.hlColor", c); markPopColor(c);
+  S.annots = S.annots.map((a) => a.id === id ? { ...a, color:c } : a); S.pages.forEach(drawHighlights); renderHlList();
+  try { await serial("a/" + id, () => S.db.doc(`papers/${S.slug}/annotations/${id}`).update({ color:c })); } catch { toast("Couldn't change the colour."); }
+});
+function markPopColor(c){ document.querySelectorAll("#popColors .sw").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); }
+$("#selNote").onclick = async () => {
+  const i = S.pending; hideSelBar(); getSelection().removeAllRanges(); if (!i) return;
+  const id = await saveAnnot(i, ""); if (!id) return;
+  openPop({ id, ...i, comment:"", color:hlColor() }, i.anchor.left + i.anchor.width/2, i.anchor.bottom, true);
+};
+$("#selAsk").onclick = () => { const i = S.pending; hideSelBar(); getSelection().removeAllRanges(); if (i) quoteToChat(i.text, i.page); };
+function quoteToChat(text, page){
+  const box = $("#chatIn");
+  box.value = `> "${text.length > 600 ? text.slice(0, 600) + "…" : text}" (p. ${page})\n\n` + box.value;
+  if (matchMedia("(max-width:760px)").matches) showPane("chat"); else setNotesTab("chat");
+  box.focus(); box.setSelectionRange(box.value.length, box.value.length); autosize();
+}
+viewer.addEventListener("click", (e) => {
+  const sel = getSelection(); if (sel && !sel.isCollapsed) return;
+  const pageEl = e.target.closest(".page"); if (!pageEl) return;
+  const n = +pageEl.dataset.page, r = pageEl.getBoundingClientRect();
+  const x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
+  const hit = S.annots.find((a) => (a.rects||[]).some((q) => q.p === n && x >= q.x && x <= q.x+q.w && y >= q.y - .003 && y <= q.y+q.h + .003));
+  if (hit) openPop(hit, e.clientX, e.clientY); else closePop();
+});
+function openPop(a, x, y, focus){
+  S.popId = a.id; S.pages.forEach(drawHighlights);
+  $("#popMeta").textContent = `Page ${a.page}`;
+  $("#popQuote").textContent = a.text;
+  $("#popNote").value = a.comment || "";
+  $("#popReview").hidden = !isReview(S.paper);
+  markPopColor(a.color || "yellow");
+  const box = annotBox(a);
+  if (box) placeAround($("#pop"), box); else placeFloat($("#pop"), x, y);
+  if (focus) $("#popNote").focus();
+}
+function closePop(){ if ($("#pop").hidden) return; saveComment(true); $("#pop").hidden = true; closeRvMenu(); S.popId = null; S.pages.forEach(drawHighlights); }
+$("#popClose").onclick = closePop;
+// save the popup's comment if it changed; quiet when closing
+async function saveComment(quiet){
+  const id = S.popId, a = S.annots.find((q) => q.id === id); if (!a) return;
+  const comment = $("#popNote").value.trim();
+  if (comment === (a.comment || "")) { if (!quiet) toast("Comment saved"); return; }
+  S.annots = S.annots.map((q) => q.id === id ? { ...q, comment } : q); renderHlList(); S.pages.forEach(drawHighlights);
+  try { await serial("a/" + id, () => S.db.doc(`papers/${S.slug}/annotations/${id}`).update({ comment })); toast("Comment saved"); }
+  catch { toast("Couldn't save the comment."); }
+}
+$("#popNote").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); saveComment(false); closePop(); }
+});
+$("#popReview").onclick = (e) => { e.stopPropagation(); const id = S.popId; if (id) openRvMenu(e.currentTarget, id, () => $("#popNote").value.trim()); };
+$("#popDel").onclick = async () => {
+  const id = S.popId; if (!id) return;
+  const btn = $("#popDel");
+  if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Delete highlight?"; setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "Delete"; }, 3000); return; }
+  btn.dataset.armed = ""; btn.textContent = "Delete";
+  try { await S.db.doc(`papers/${S.slug}/annotations/${id}`).delete(); closePop(); toast("Highlight deleted"); } catch { toast("Couldn't delete it."); }
+};
+$("#popAsk").onclick = () => { const a = S.annots.find((q) => q.id === S.popId); closePop(); if (a) quoteToChat(a.text, a.page); };
+
+function renderHlList(){
+  $("#hlCount").textContent = S.annots.length;
+  const body = $("#hlBody");
+  if (!S.annots.length) { body.innerHTML = '<p class="empty" style="padding:12px 0">Select text in the paper, then pick a highlight colour or Comment. Your highlights collect here and Claude can see them.</p>'; return; }
+  const colorOf = (a) => HL_COLORS[a.color] ? a.color : "yellow";
+  let f = S.hlFilter ?? store.get("desk.hlFilter") ?? "all";
+  if (!["all", ...Object.keys(HL_COLORS)].includes(f)) f = "all";
+  S.hlFilter = f;
+  const bar = document.createElement("div"); bar.className = "hl-filter"; bar.setAttribute("aria-label", "Show highlights by colour");
+  for (const c of ["all", ...Object.keys(HL_COLORS)]) {
+    const n = c === "all" ? S.annots.length : S.annots.filter((a) => colorOf(a) === c).length;
+    const b = document.createElement("button"); b.dataset.c = c; b.setAttribute("aria-pressed", String(c === f));
+    b.innerHTML = c === "all" ? "" : '<span class="dot"></span>';
+    b.append(`${c === "all" ? "All" : c[0].toUpperCase() + c.slice(1)} ${n}`);
+    b.onclick = () => { S.hlFilter = c; store.set("desk.hlFilter", c); renderHlList(); };
+    bar.append(b);
+  }
+  const shown = f === "all" ? S.annots : S.annots.filter((a) => colorOf(a) === f);
+  if (!shown.length) { const e = document.createElement("p"); e.className = "empty"; e.style.padding = "12px 0"; e.textContent = `No ${f} highlights yet.`; body.replaceChildren(bar, e); return; }
+  body.replaceChildren(bar, ...shown.map((a) => {
+    const el = document.createElement("div"); el.className = "hl-item";
+    const sec = sectionOf(a), onRv = isReview(S.paper), inRv = (a.inReview || []).map((k) => RV_SECTIONS[k]?.name).filter(Boolean);
+    el.innerHTML = `<div class="hl-top"><span class="meta"></span>${inRv.length ? '<span class="rv-in"></span>' : ""}${onRv ? '<button class="btn rv-add" type="button" aria-haspopup="true">Review ▾</button>' : ""}</div><div class="quote"></div>${a.comment ? '<div class="note"></div>' : ""}`;
+    el.querySelector(".meta").textContent = (sec ? sec + " · " : "") + "p. " + a.page;
+    if (inRv.length) el.querySelector(".rv-in").textContent = "✓ in " + inRv.join(", ");
+    if (onRv) el.querySelector(".rv-add").onclick = (e) => { e.stopPropagation(); openRvMenu(e.currentTarget, a.id, () => (S.annots.find((q) => q.id === a.id)?.comment || "").trim()); };
+    el.querySelector(".quote").textContent = a.text;
+    el.querySelector(".quote").style.borderLeftColor = HL_COLORS[a.color] || HL_COLORS.yellow;
+    if (a.comment) el.querySelector(".note").textContent = a.comment;
+    el.onclick = () => {
+      const p = S.pages[a.page - 1]; if (!p) return;
+      if (matchMedia("(max-width:760px)").matches) showPane("paper");
+      viewer.scrollTo({ top: p.div.offsetTop + (a.rects?.[0]?.y || 0) * p.div.offsetHeight - 80, behavior: "smooth" });
+      S.popId = a.id; S.pages.forEach(drawHighlights); setTimeout(() => { if (S.popId === a.id) { S.popId = null; S.pages.forEach(drawHighlights); } }, 1800);
+    };
+    return el;
+  }));
+}
+
+/* ---------- Notes ---------- */
+function renderNotes(){
+  const p = S.paper || {};
+  if (p.notesUpdatedAt) $("#notesStamp").textContent = "updated " + new Date(p.notesUpdatedAt).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+  if (S.editing) return;
+  const body = $("#notesBody");
+  const had = body.dataset.src;
+  body.innerHTML = p.notes ? md(p.notes) : '<p class="thinking">No notes yet.</p>';
+  body.dataset.src = p.notes || "";
+  if (had && had !== body.dataset.src) { body.classList.remove("flash"); void body.offsetWidth; body.classList.add("flash"); }
+}
+async function saveNotes(next){
+  if (!S.db || !S.slug) throw new Error("Notes store unavailable");
+  await serial("notes/" + S.slug, () => S.db.doc("papers/" + S.slug).update({ notes: next, notesUpdatedAt: new Date().toISOString() }));
+  S.paper = { ...S.paper, notes: next };
+}
+function setNotesTab(which){
+  if (!["notes", "hl", "chat", "review"].includes(which)) which = "notes";
+  // the Review tab exists only for papers under review/; remember the wish so it comes back on the next review paper
+  if (which === "review" && S.paper && !isReview(S.paper)) { store.set("desk.tab", "review"); which = "notes"; }
+  else if (which === "review" && rvSplit()) which = "notes";
+  else store.set("desk.tab", which);
+  S.tab = which;
+  const notes = which === "notes", hl = which === "hl", chat = which === "chat", review = which === "review";
+  $("#tabNotes").setAttribute("aria-selected", String(notes)); $("#tabHl").setAttribute("aria-selected", String(hl)); $("#tabChat").setAttribute("aria-selected", String(chat)); $("#tabReview").setAttribute("aria-selected", String(review));
+  $("#hlBody").hidden = !hl; $("#notesBody").hidden = !notes || S.editing; $("#notesEdit").hidden = !notes || !S.editing;
+  if (!rvSplit()) $("#reviewBody").hidden = !review;
+  $("#chatBody").hidden = !chat; $("#chatState").hidden = !chat; $("#notesStamp").hidden = chat || review;
+  $("#editBtn").hidden = !notes;
+  if (app.dataset.pane === "notes" || app.dataset.pane === "chat") {
+    app.dataset.pane = chat ? "chat" : "notes";
+    document.querySelectorAll(".mtabs .tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.m === app.dataset.pane)));
+  }
+  if (chat) { const log = $("#chatLog"); log.scrollTop = log.scrollHeight; }
+}
+$("#tabNotes").onclick = () => setNotesTab("notes");
+$("#tabHl").onclick = () => setNotesTab("hl");
+$("#tabChat").onclick = () => setNotesTab("chat");
+$("#tabReview").onclick = () => setNotesTab("review");
+$("#editBtn").onclick = async () => {
+  if (!S.editing) {
+    S.editing = true; $("#notesEdit").value = S.paper?.notes || ""; $("#editBtn").textContent = "Save";
+    setNotesTab("notes"); $("#notesEdit").focus(); return;
+  }
+  try { await saveNotes($("#notesEdit").value); toast("Notes saved"); } catch { toast("Couldn't save the notes."); return; }
+  S.editing = false; $("#editBtn").textContent = "Edit"; setNotesTab("notes"); renderNotes();
+};
+
+/* ---------- Review: final review text, autosaved to the paper's .review.md ---------- */
+S.rv = { slug:null, dirty:false, saved:null };
+let rvTimer = null;
+const stamp = (iso) => new Date(iso).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+function claudeDraft(notes){
+  // the last "## …Review…" section of the notes, minus its heading and the italic disclaimer line
+  const heads = [...String(notes || "").matchAll(/^## .*review.*$/gim)];
+  if (!heads.length) return "";
+  const h = heads[heads.length - 1], from = h.index + h[0].length;
+  const rest = notes.slice(from), next = rest.search(/^## /m);
+  return (next === -1 ? rest : rest.slice(0, next)).replace(/^\s*_[^\n]*_\s*$/m, "").trim();
+}
+function rvText(){ return $("#reviewEdit").value; }
+function renderReview(){
+  const p = S.paper; if (!p) return;
+  const on = isReview(p);
+  applySplit();
+  if (!on) { if (S.tab === "review") { setNotesTab("notes"); store.set("desk.tab", "review"); } return; }
+  if (!rvSplit() && S.tab !== "review" && store.get("desk.tab") === "review") setNotesTab("review");
+  $("#rvStatus").value = p.reviewStatus || "drafting";
+  const server = p.review ?? null;
+  // take the file's text unless there are unsaved keystrokes (e.g. Claude edited the file from the terminal)
+  if (!S.rv.dirty && server !== null && server !== rvText() && !(server === "" && rvText() === RV_TEMPLATE)) { $("#reviewEdit").value = server; S.rv.saved = server; }
+  // an empty review starts from the template headings (written to the file once you type or add a highlight)
+  if (!S.rv.dirty && !rvText().trim()) $("#reviewEdit").value = RV_TEMPLATE;
+  $("#reviewEdit").hidden = !!S.rvPreview; $("#reviewPreview").hidden = !S.rvPreview;
+  $("#rvDraft").disabled = !claudeDraft(p.notes);
+  if (S.rvPreview) $("#reviewPreview").innerHTML = rvText().trim() ? md(rvText()) : '<p class="thinking">Nothing written yet.</p>';
+  rvMeta();
+}
+function rvMeta(){
+  const t = rvText().trim();
+  $("#rvCount").textContent = t ? `${t.split(/\s+/).length} words · ${t.length} characters` : "";
+  const p = S.paper || {};
+  $("#rvSaved").textContent = S.rv.dirty ? "saving…" : (p.reviewUpdatedAt ? "saved " + stamp(p.reviewUpdatedAt) : (S.rv.saved !== null ? "saved" : ""));
+}
+async function saveReview(){
+  clearTimeout(rvTimer); rvTimer = null;
+  const slug = S.rv.slug, text = rvText();
+  if (!S.db || !slug || text === S.rv.saved) { S.rv.dirty = false; rvMeta(); return; }
+  try {
+    await serial("review/" + slug, () => S.db.doc("papers/" + slug).update({ review: text, reviewUpdatedAt: new Date().toISOString() }));
+    if (S.rv.slug === slug) { S.rv.saved = text; if (rvText() === text) S.rv.dirty = false; }
+  } catch { toast("Couldn't save the review. Keep this tab open and try again."); }
+  rvMeta();
+}
+function flushReview(){ if (S.rv.dirty) saveReview(); }
+// side by side: the review body moves into its own pane next to the tabs (not on phones)
+const narrow = matchMedia("(max-width:760px)");
+const rvSplit = () => store.get("desk.rvSplit") === "1" && isReview(S.paper) && !narrow.matches;
+function applySplit(){
+  const on = rvSplit(), rev = isReview(S.paper), body = $("#reviewBody");
+  document.querySelector(".side").classList.toggle("rv-split", on);
+  $("#reviewPane").hidden = !on;
+  const home = on ? $("#reviewPane") : $("#notesPane");
+  if (body.parentElement !== home) home.append(body);
+  $("#splitBtn").hidden = !rev || narrow.matches; $("#splitBtn").setAttribute("aria-pressed", String(on));
+  $("#tabReview").hidden = !rev || on;
+  if (on) { body.hidden = false; if (S.tab === "review") setNotesTab("notes"); }
+  else body.hidden = S.tab !== "review";
+}
+function setSplit(v){
+  store.set("desk.rvSplit", v ? "1" : "0");
+  if (!v && S.tab !== "review") setNotesTab("review");
+  applySplit(); refit();
+}
+$("#splitBtn").onclick = () => setSplit(!rvSplit());
+$("#unsplitBtn").onclick = () => setSplit(false);
+narrow.addEventListener?.("change", applySplit);
+function setRvView(){
+  $("#rvWrite").setAttribute("aria-pressed", String(!S.rvPreview)); $("#rvPrev").setAttribute("aria-pressed", String(!!S.rvPreview));
+  renderReview();
+}
+$("#reviewEdit").addEventListener("input", () => { S.rv.dirty = true; rvMeta(); clearTimeout(rvTimer); rvTimer = setTimeout(saveReview, 800); });
+$("#reviewEdit").addEventListener("blur", flushReview);
+$("#reviewEdit").addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); saveReview(); } });
+window.addEventListener("beforeunload", flushReview);
+$("#rvWrite").onclick = () => { S.rvPreview = false; setRvView(); $("#reviewEdit").focus(); };
+$("#rvPrev").onclick = () => { flushReview(); S.rvPreview = true; setRvView(); };
+$("#rvDraft").onclick = () => {
+  const d = claudeDraft(S.paper?.notes); if (!d) return;
+  const cur = rvText().replace(/\s*$/, "");
+  S.rvPreview = false; setRvView();
+  $("#reviewEdit").value = cur ? cur + "\n\n" + d + "\n" : d; S.rv.dirty = true; saveReview(); $("#reviewEdit").focus();
+};
+$("#rvStatus").onchange = async () => {
+  const v = $("#rvStatus").value, slug = S.slug;
+  try { await serial("review/" + slug, () => S.db.doc("papers/" + slug).update({ reviewStatus: v })); toast(v === "submitted" ? "Marked as submitted" : v === "final" ? "Marked as final" : "Back to drafting"); }
+  catch { toast("Couldn't save the status."); }
+};
+const plain = (t) => t.replace(/^#{1,6}\s+/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^\w*])\*(?!\s)(.+?)\*(?=[^\w*]|$)/gm, "$1$2").replace(/(^|\W)_(?!\s)(.+?)_(?=\W|$)/gm, "$1$2").replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/^(\s*)[*+]\s/gm, "$1- ");
+async function copyText(t, what){
+  try { await navigator.clipboard.writeText(t); toast(what + " copied"); }
+  catch { const ta = $("#reviewEdit"); S.rvPreview = false; setRvView(); ta.focus(); ta.select(); toast("Press ⌘C to copy"); }
+}
+$("#rvCopy").onclick = () => copyText(rvText(), "Review");
+$("#rvCopyPlain").onclick = () => copyText(plain(rvText()), "Plain-text review");
+
+/* ---------- Highlights → review bullets ---------- */
+const RV_TEMPLATE = "**One-line claim**\n\n**Summary**\n\n**Strengths**\n\n**Weaknesses**\n";
+const RV_SECTIONS = {
+  summary:    { name:"Summary",    re:/summary/i, not:/strength|weakness/i, head:"**Summary**" },
+  strengths:  { name:"Strengths",  re:/strength/i, head:"**Strengths**" },
+  weaknesses: { name:"Weaknesses", re:/weakness/i, head:"**Weaknesses**" },
+  questions:  { name:"Questions",  re:/question|comment/i, head:"**Questions for the authors**" },
+};
+let rvMenuFor = null;
+function openRvMenu(btn, annotId, getComment){
+  const m = $("#rvMenu");
+  if (!m.hidden && rvMenuFor?.id === annotId && rvMenuFor.btn === btn) { closeRvMenu(); return; }
+  rvMenuFor = { id: annotId, getComment, btn };
+  const r = btn.getBoundingClientRect();
+  m.hidden = false;
+  m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + "px";
+  m.style.top = (r.bottom + m.offsetHeight + 8 > window.innerHeight ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4) + "px";
+  m.querySelector("button").focus();
+}
+function closeRvMenu(){ $("#rvMenu").hidden = true; rvMenuFor = null; }
+document.addEventListener("pointerdown", (e) => { if (!$("#rvMenu").hidden && !e.target.closest("#rvMenu, #popReview, .rv-add")) closeRvMenu(); });
+$("#rvMenu").addEventListener("keydown", (e) => {
+  const items = [...$("#rvMenu").querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  if (e.key === "Escape") { const b = rvMenuFor?.btn; closeRvMenu(); b?.focus(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+});
+$("#rvMenu").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]"); if (!b || !rvMenuFor) return;
+  const { id, getComment } = rvMenuFor; closeRvMenu();
+  addToReview(id, b.dataset.k, getComment());
+});
+function reviewBullet(a, comment){
+  let q = String(a.text || "").replace(/\s+/g, " ").trim();
+  if (q.length > 500) q = q.slice(0, 500).replace(/\s\S*$/, "") + " …";
+  const where = [sectionOf(a), "p. " + a.page].filter(Boolean).join(", ");
+  return `- ${q} (${where})` + (comment ? ` — ${comment.replace(/\s*\n\s*/g, " ")}` : "");
+}
+function insertBullet(text, kind, bullet){
+  const spec = RV_SECTIONS[kind], lines = text ? text.split("\n") : [];
+  const headLabel = (l) => {
+    let m = l.match(/^\s*#{1,6}\s+(.+)$/) || l.match(/^\s*\*\*([^*]+)\*\*/) || l.match(/^\s*\[([^\]]+)\]\s*$/);
+    return m ? m[1] : null;
+  };
+  const at = lines.findIndex((l) => { const h = headLabel(l); return h && spec.re.test(h) && !(spec.not && spec.not.test(h)); });
+  if (at === -1) {
+    const base = text.replace(/\s*$/, "");
+    return (base ? base + "\n\n" : "") + spec.head + "\n" + bullet + "\n";
+  }
+  let end = lines.findIndex((l, i) => i > at && headLabel(l) !== null);
+  if (end === -1) end = lines.length;
+  let ins = end; while (ins - 1 > at && !lines[ins - 1].trim()) ins--;
+  const prev = lines[ins - 1] || "", add = [];
+  // a bullet straight after a plain paragraph gets a blank line first
+  if (ins - 1 > at && prev.trim() && !/^\s*([-*+]|\d+\.)\s/.test(prev)) add.push("");
+  if (ins - 1 === at && headLabel(prev) && prev.replace(/^\s*\*\*[^*]+\*\*/, "").trim()) add.push("");
+  add.push(bullet);
+  lines.splice(ins, 0, ...add);
+  return lines.join("\n");
+}
+async function addToReview(annotId, kind, comment){
+  const a = S.annots.find((q) => q.id === annotId); if (!a || !S.paper) return;
+  // keep the popup's comment too, if it was edited before choosing
+  if (S.popId === annotId && comment !== (a.comment || "")) await saveComment(true);
+  const next = insertBullet(rvText(), kind, reviewBullet(a, comment));
+  $("#reviewEdit").value = next; S.rv.dirty = true;
+  await saveReview(); renderReview();
+  toast(`Added to ${RV_SECTIONS[kind].name} in your review`);
+  const tags = [...new Set([...(a.inReview || []), kind])];
+  S.annots = S.annots.map((q) => q.id === annotId ? { ...q, inReview: tags } : q); renderHlList();
+  try { await serial("a/" + annotId, () => S.db.doc(`papers/${S.slug}/annotations/${annotId}`).update({ inReview: tags })); } catch {}
+}
+
+/* ---------- Chat ---------- */
+function renderChat(streamText){
+  const log = $("#chatLog");
+  const items = S.chat.map((m) => bubble(m));
+  if (streamText !== undefined) items.push(bubble({ role:"assistant", content: streamText, live:true }));
+  if (!items.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.innerHTML = S.sample ? "Ask anything about this paper. Claude reads the full text, your notes and your highlights. When a question is settled it asks whether to add the answer to your notes." : "Chat with Claude needs this page open inside Claude.";
+    items.push(e);
+  }
+  const last = S.chat[S.chat.length - 1];
+  if (streamText === undefined && !S.streaming && last?.role === "assistant" && !last.offer && OFFER.test(last.content || "")) {
+    const row = document.createElement("div"); row.className = "offer";
+    row.innerHTML = '<button class="btn" data-a="yes">Yes, add it</button><button class="btn ghost" data-a="no">No</button>';
+    row.onclick = (e) => { const a = e.target.closest("button")?.dataset.a; if (!a) return; last.offer = a; saveChat(); if (a === "yes") send("Yes, add it to my notes."); else renderChat(); };
+    items.push(row);
+  }
+  if (S.chatErr && streamText === undefined) { const e = document.createElement("div"); e.className = "err"; e.textContent = S.chatErr; items.push(e); }
+  log.replaceChildren(...items);
+  log.scrollTop = log.scrollHeight;
+}
+const OFFER = /add this to (your|my) notes\?\**\s*$/i;
+function bubble(m){
+  const el = document.createElement("div"); el.className = "msg " + m.role;
+  if (m.role === "user") el.textContent = m.content;
+  else {
+    const chips = (m.edits || []).map((t) => `<span class="chip">✓ ${escapeHtml(t)}</span>`).join("");
+    el.innerHTML = (chips ? `<div>${chips}</div>` : "") + (m.content ? `<div class="md">${md(m.content)}</div>` : '<span class="thinking">Thinking…</span>') + (m.error ? `<div class="err">${escapeHtml(m.error)}</div>` : "");
+  }
+  return el;
+}
+function rules(){
+  const p = S.paper || {};
+  const hl = S.annots.map((a) => `- p.${a.page}${a.color && a.color !== "yellow" ? ` [${a.color}]` : ""}: "${a.text.slice(0, 300)}"${a.comment ? ` — reader's comment: ${a.comment}` : ""}`).join("\n") || "(none)";
+  return `You are a paper-reading assistant on the reader's Reading Desk page. The reader is studying the paper below and asks you questions about it.
+
+How to answer:
+- Ground answers in the paper and cite pages like (p. 4). Say plainly when the paper doesn't say something, and mark your own outside knowledge as such.
+- Be concise and direct. Use short paragraphs or bullets; use Markdown and LaTeX-free math.
+- Never add to the notes on your own. When one of the reader's questions is settled (your answer covers it, or they say thanks / got it / move on to something new), end that reply with exactly this line on its own: "Add this to your notes?" Ask once per question; skip small talk and points already in the notes.
+- If the reader says yes, call add_discussion_note once: title = the reader's main curiosity as a short phrase; paragraph = one paragraph that answers their question on its own (answer first, then the reason, with page cites), written to make sense later without the chat and covering the whole exchange on that question. Then just say it's added. If they say no, drop it.
+- If the reader asks you to change the notes (fix the summary, add to Results, and so on), use edit_notes. Don't rewrite sections they didn't ask about.
+
+Paper: ${p.title || S.slug} (${p.venue || ""})
+
+Reader's highlights and comments:
+${hl}
+
+Current notes (Markdown):
+<notes>
+${(p.notes || "").slice(0, 30000)}
+</notes>
+
+Full paper text, extracted from the PDF:
+<paper>
+${S.paperText || "(still loading; answer from the notes)"}
+</paper>`;
+}
+function addHighlightToNotes(notes, line){
+  const head = /^## Discussion Highlights[^\n]*$/m;
+  if (!head.test(notes)) return notes.replace(/\s*$/, "") + "\n\n## Discussion Highlights\n\n" + line + "\n";
+  const start = notes.search(head);
+  const afterHead = notes.indexOf("\n", start) + 1 || notes.length;
+  const nextRel = notes.slice(afterHead).search(/^## /m);
+  const end = nextRel === -1 ? notes.length : afterHead + nextRel;
+  let section = notes.slice(afterHead, end).replace(/^<!--.*?-->\s*$/gm, "").replace(/\s*$/, "");
+  section = (section ? section + "\n\n" : "") + line + "\n";
+  return notes.slice(0, afterHead) + section + (end < notes.length ? "\n" + notes.slice(end) : "");
+}
+async function saveChat(){
+  if (!S.db || !S.slug) return;
+  const messages = S.chat.slice(-200);
+  try { await serial("chat/" + S.slug, () => S.db.doc(`papers/${S.slug}/chat/log`).set({ messages, updatedAt: new Date().toISOString() })); }
+  catch { toast("Couldn't save the chat."); }
+}
+const ERR = {
+  not_granted: "Claude isn't allowed on this page. Allow it from the page's Permissions menu.",
+  sampling_disabled: "Claude isn't available for this account.",
+  rate_limited: "Too many requests right now. Try again in a minute.",
+  session_expired: "Sign in to Claude again, then resend.",
+  prompt_too_large: "The paper is too long to send in full. Try a shorter question thread.",
+  refused: "Claude declined that one. Try rephrasing.",
+};
+async function send(text){
+  if (!S.sample || S.streaming || !text.trim()) return;
+  S.streaming = true; S.chatErr = "";
+  S.chat = [...S.chat, { role:"user", content:text.trim(), at:new Date().toISOString() }];
+  saveChat();
+  const edits = [];
+  const tools = [
+    { name:"add_discussion_note", description:"Add a titled paragraph to the 'Discussion Highlights' section of the reader's notes. Only after the reader said yes to adding it. Returns 'ok'.",
+      inputSchema:{ type:"object", properties:{ title:{ type:"string", description:"The reader's main curiosity as a short phrase, e.g. 'Why verbal likelihoods instead of logprobs'" }, paragraph:{ type:"string", description:"One paragraph that answers the question on its own, with page cites." } }, required:["title","paragraph"] },
+      execute: async (inp) => { const t = String(inp.title || "").replace(/\s+/g, " ").trim(), b = String(inp.paragraph || "").trim(); if (!t || !b) throw new Error("title and paragraph are both required"); await saveNotes(addHighlightToNotes(S.paper?.notes || "", `### ${t}\n${b}`)); edits.push("Added to notes: " + t); return "ok"; } },
+    { name:"edit_notes", description:"Replace exact text in the reader's notes. 'find' must appear exactly once in the current notes. Returns 'ok' or an error.",
+      inputSchema:{ type:"object", properties:{ find:{ type:"string" }, replace:{ type:"string" } }, required:["find","replace"] },
+      execute: async (inp) => {
+        const cur = S.paper?.notes || "", f = String(inp.find || ""), r = String(inp.replace ?? "");
+        const n = f ? cur.split(f).length - 1 : 0;
+        if (n !== 1) throw new Error(n ? "find text appears more than once; include more context" : "find text not found in notes");
+        await saveNotes(cur.replace(f, () => r)); edits.push("Edited notes"); return "ok";
+      } },
+  ];
+  const lim = await S.sample.limits().catch(() => null);
+  const turns = [{ role:"user", content: rules() }, ...S.chat.slice(-30).map((m) => ({ role:m.role, content:m.content || "(no text)" }))];
+  S.ctl = new AbortController();
+  $("#sendBtn").hidden = true; $("#stopBtn").hidden = false; $("#chatState").textContent = "thinking…";
+  renderChat("");
+  let out = "", errMsg = "";
+  try {
+    const res = await S.sample(turns, { signal: S.ctl.signal, ...(lim?.tools ? { tools } : { cache:false }), onText: ({ text }) => { out = text; renderChatLive(out, edits); } });
+    out = res.text;
+    if (res.truncated) errMsg = "The answer was cut short. Ask for less at a time.";
+  } catch (e) {
+    out = e?.text || out;
+    if (e?.code !== "cancelled") errMsg = ERR[e?.code] || "Something went wrong reaching Claude. Send again to retry.";
+    if (e?.code === "refused") out = "";
+  }
+  S.streaming = false; S.ctl = null;
+  $("#sendBtn").hidden = false; $("#stopBtn").hidden = true; $("#chatState").textContent = "";
+  if (out || edits.length) { S.chat = [...S.chat, { role:"assistant", content:out, edits, at:new Date().toISOString() }]; saveChat(); }
+  S.chatErr = errMsg;
+  renderChat();
+}
+function renderChatLive(text, edits){
+  const log = $("#chatLog");
+  let live = log.querySelector(".msg.live");
+  if (!live) { renderChat(""); live = log.lastElementChild; live.classList.add("live"); }
+  const chips = edits.map((t) => `<span class="chip">✓ ${escapeHtml(t)}</span>`).join("");
+  live.innerHTML = (chips ? `<div>${chips}</div>` : "") + `<div class="md">${md(text)}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+function autosize(){ const b = $("#chatIn"); b.style.height = "auto"; b.style.height = Math.min(160, b.scrollHeight) + "px"; }
+$("#chatIn").addEventListener("input", autosize);
+$("#chatIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#composer").requestSubmit(); } });
+$("#composer").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#chatIn").value; if (!v.trim()) return; $("#chatIn").value = ""; autosize(); send(v); });
+$("#stopBtn").onclick = () => S.ctl?.abort();
+
+/* ---------- Add a paper: queue "{category} {url}"; the local server files it with Claude Code ---------- */
+$("#addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const m = $("#addIn").value.trim().match(/^([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)\s+(https?:\/\/\S+)$/);
+  if (!m) { toast("Type a category, a space, then the URL, e.g. s2t/ctc https://arxiv.org/abs/2502.11881"); return; }
+  if (!S.db) { toast("Open this page in Claude to add papers."); return; }
+  try {
+    await S.db.collection("requests").add({ category: m[1], url: m[2], status: "queued", createdAt: new Date().toISOString() });
+    $("#addIn").value = "";
+    // only the local server (serve.py) files requests by itself; on claude.ai they wait for Claude in the terminal to file them
+    toast(window.__DESK_TOKEN ? "Adding it now. It shows up in the paper list in a few minutes." : "Queued. Ask Claude in the terminal to add queued papers.");
+  } catch { toast("Couldn't queue it. Try again."); }
+});
+
+renderChat();
+boot();
+})();
+</script>

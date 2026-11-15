@@ -1,0 +1,10 @@
+# Track only the Reading Desk and the workflow doc; papers, notes, reviews and local data stay out.
+/*
+!/.gitignore
+!/PROCESS.md
+!/_desk/
+/_desk/*
+!/_desk/desk.sh
+!/_desk/serve.py
+!/_desk/local-shim.js
+!/_desk/reading-desk.html
