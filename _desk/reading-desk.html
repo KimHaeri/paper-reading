@@ -571,7 +571,8 @@ async function boot(){
     const papers = snap.docs.map((d) => ({ id:d.id, ...d.data() })).sort((a,b) => String(b.added||"").localeCompare(String(a.added||"")));
     S.papers = papers;
     if (!papers.length) { $("#paperSel .lbl").textContent = "No papers yet"; $("#viewerEmpty").textContent = "No papers yet. Send Claude a link and it will add one here."; return; }
-    const want = S.slug || store.get("desk.paper");
+    const hp = !S.hashDone && hashPaper(); S.hashDone = true; // #paper=<slug> (Research Desk links) wins on first load
+    const want = (hp && papers.some((p) => p.id === hp) ? hp : null) || S.slug || store.get("desk.paper");
     const pick = papers.some((p) => p.id === want) ? want : papers[0].id;
     if (pick !== S.slug) selectPaper(pick); else renderPicker();
   }, () => toast("Couldn't load the paper list."));
@@ -854,6 +855,15 @@ $("#paperTree").addEventListener("keydown", (e) => {
   e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && narrow.matches && !$("#libSide").hidden) setSide(false); });
+
+// localhost:8765/#paper=<slug> opens that paper (Research Desk's References tab links here); unknown slugs are ignored
+function hashPaper(){ const m = location.hash.match(/^#paper=(.+)$/); return m ? decodeURIComponent(m[1]) : null; }
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#agent") { openAgent(); return; }
+  const slug = hashPaper();
+  if (!slug || !(S.papers || []).some((p) => p.id === slug)) return;
+  closeAgent(); if (slug !== S.slug) selectPaper(slug);
+});
 
 function selectPaper(slug){
   flushReview(); flushProj();
