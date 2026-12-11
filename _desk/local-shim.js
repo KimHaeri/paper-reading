@@ -2,8 +2,22 @@
 // claude.use("db") talks to the local JSON store; claude.use("sample") runs headless Claude Code.
 (() => {
   const H = { "Content-Type": "application/json", "X-Desk-Token": window.__DESK_TOKEN };
+  // the server makes a new token each time it restarts: on a 403, fetch the page again for the new one and retry
+  // (no reload, so nothing typed is lost); if the page comes back without a token (logged out), reload to the login page
+  let refreshing = null;
+  const refreshToken = () => refreshing ||= (async () => {
+    try {
+      const html = await (await fetch("/", { cache: "no-store" })).text();
+      const m = html.match(/__DESK_TOKEN=("[^"]*")/);
+      if (m) { const t = JSON.parse(m[1]); const changed = t !== H["X-Desk-Token"]; H["X-Desk-Token"] = window.__DESK_TOKEN = t; return changed; }
+      location.reload();
+    } catch {}
+    return false;
+  })().finally(() => setTimeout(() => { refreshing = null; }, 2000));
+  const send = (url, body, extra) => fetch(url, body === undefined ? { headers: H, ...extra } : { method: "POST", headers: H, body: JSON.stringify(body), ...extra });
   const api = async (url, body) => {
-    const r = await fetch(url, body === undefined ? { headers: H } : { method: "POST", headers: H, body: JSON.stringify(body) });
+    let r = await send(url, body);
+    if (r.status === 403 && await refreshToken()) r = await send(url, body);
     if (!r.ok) throw Object.assign(new Error(await r.text()), { code: "server_error" });
     return r.json();
   };
@@ -63,7 +77,9 @@
     const show = () => opts.onText?.({ text: text || (status ? `_${status}_` : ""), delta: "" });
     let res;
     try {
-      res = await fetch("/api/sample", { method: "POST", headers: H, body: JSON.stringify({ slug, text: last.content, paperText }), signal: opts.signal });
+      const body = { slug, text: last.content, paperText };
+      res = await send("/api/sample", body, { signal: opts.signal });
+      if (res.status === 403 && await refreshToken()) res = await send("/api/sample", body, { signal: opts.signal });
     } catch (e) { throw { code: opts.signal?.aborted ? "cancelled" : "server_error", message: String(e) }; }
     if (!res.ok) throw { code: "server_error", message: await res.text() };
     if (paperText) textSent[slug] = true;
@@ -97,6 +113,7 @@
   sample.json = async (i, o) => JSON.parse((await sample(i, o)).text);
 
   window.claude = { use: async (name) => ({ db, sample })[name] || null };
+  window.deskApi = api; // desk-only endpoints (Agent page): POST /api/agent, /api/restart
 
   // tell the terminal what the reader is looking at: open paper, visible page, last selection
   let lastSel = null, lastSent = "", tm;

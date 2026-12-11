@@ -44,7 +44,7 @@ start() {
     echo "Reading Desk started: $URL"
   fi
   others
-  open "$URL"
+  if [[ -z "$DESK_NO_OPEN" ]]; then open "$URL"; fi
 }
 
 stop() {
@@ -65,11 +65,19 @@ lid() {
   esac
 }
 
+
+# warn when another program listens on the desk's port (it can steal localhost requests)
+clash() {
+  local other
+  other=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 && $1 !~ /^Python/ {print $1" (pid "$2") on "$9}' | sort -u)
+  [ -n "$other" ] && printf 'WARNING: another program also listens on port %s and may take localhost requests:\n%s\n' "$PORT" "$other"
+  return 0
+}
 case "${1:-start}" in
   start) start ;;
   stop) stop ;;
   restart) stop; start ;;
-  status) if running; then echo "Running: $URL"; others; else echo "Not running."; fi; lid ;;
+  status) if running; then echo "Running: $URL"; others; else echo "Not running."; fi; lid; clash ;;
   lid) lid "$2" ;;
   *) echo "Usage: $0 [start|stop|restart|status|lid on|lid off]" >&2; exit 2 ;;
 esac

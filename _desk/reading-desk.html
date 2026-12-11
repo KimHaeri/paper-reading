@@ -40,16 +40,76 @@ button,select,textarea,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.app{height:100%;display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:auto minmax(0,1fr);row-gap:10px;min-height:0}
+header{grid-column:1/-1}
+.desk{grid-column:2;grid-row:2}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
-.brand{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.brand{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:none;border:0;padding:4px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.brand:hover,.brand:focus-visible{color:var(--accent);background:var(--accent-soft)}
+.ag-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:agPulse 1.2s ease-in-out infinite}
+@keyframes agPulse{50%{opacity:.3}}
+#agentView{position:fixed;inset:0;z-index:61;background:var(--bg);display:flex;flex-direction:column}
+#agentLog{flex:1;overflow:auto;padding:16px max(16px,calc((100% - 820px)/2)) 24px;display:flex;flex-direction:column;gap:12px}
+#agentView form.composer{padding:10px max(16px,calc((100% - 820px)/2))}
+#agentIn{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:220px;background:var(--panel);color:var(--ink);line-height:1.4;font:inherit}
+.ag-steps{align-self:flex-start;max-width:100%;font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.ag-steps summary{cursor:pointer}
+.ag-steps ol{margin:4px 0 0;padding-left:22px}
+.ag-steps li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:760px}
+.ag-empty{color:var(--muted);max-width:620px;margin:40px auto;line-height:1.6;font-size:14px}
+.ag-empty li{margin:2px 0}
+@media (prefers-reduced-motion: reduce){.ag-dot{animation:none}}
 /* paper picker: a button that opens a topic tree (topics split on "/") */
 .picker{position:relative;min-width:0;max-width:min(520px,100%);flex:1 1 260px}
 #paperSel{width:100%;display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);text-align:left}
 #paperSel .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #paperSel .topic{color:var(--muted);font-family:var(--f-mono);font-size:12px}
-#paperMenu{position:absolute;top:calc(100% + 4px);left:0;width:min(440px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;z-index:55}
-#paperFind{margin:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+/* Library sidebar: add box, filters and the topic tree */
+#libSide{grid-column:1;grid-row:2;width:var(--sideW,290px);margin-right:10px;display:flex;flex-direction:column;min-height:0;position:relative}
+#libSide[hidden]{display:none}
+.side-head{display:flex;align-items:center;gap:6px;padding:8px 10px 6px;border-bottom:1px solid var(--line)}
+.side-head .pane-title{margin-right:auto;font-weight:600}
+#libSide .add{flex:0 0 auto;flex-wrap:wrap;padding:8px 10px 0}
+#libSide .add input{flex:1 1 150px}
+#libSide #queueInfo{flex-basis:100%;white-space:normal;font-size:12px}
+#libSide #queueInfo:empty{display:none}
+.side-filter{display:flex;gap:6px;padding:8px 10px}
+#paperFind{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+#sideStatus{flex:0 0 auto;max-width:42%;padding:5px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px}
+#paperTree{flex:1}
+#sideResize{position:absolute;top:0;right:-9px;width:8px;height:100%;cursor:col-resize}
+#sideResize:hover{background:var(--accent-soft)}
+#libBtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);border-color:var(--line)}
+#paperSel .chev{color:var(--muted);font-size:11px}
+#paperSel .oc{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 6px}
+/* Reading: the papers you have open, kept until you close them */
+#openMenu{position:absolute;top:calc(100% + 4px);left:0;width:min(460px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;z-index:57;padding:6px}
+.om-head{display:flex;align-items:center;gap:8px;padding:4px 8px 6px;font-size:12px;color:var(--muted);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.06em}
+#openList{overflow:auto}
+.om-row{display:flex;align-items:center;gap:4px;border-radius:6px}
+.om-row:hover{background:var(--bubble)}
+.om-row[aria-current="true"]{background:var(--accent-soft)}
+.om-go{flex:1;min-width:0;display:block;text-align:left;border:0;background:transparent;padding:6px 8px;line-height:1.3;color:var(--ink);font:inherit;cursor:pointer}
+.om-go .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.om-go .path{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.om-x{flex:0 0 auto;width:26px;height:26px;margin-right:4px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
+.om-x:hover{background:var(--line);color:var(--ink)}
+.om-foot{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.om-foot .btn{font-size:12.5px}
+.om-head .grow,.om-foot .grow{flex:1}
+.om-none{padding:10px;color:var(--muted);font-size:13px}
+/* project tags on the current paper */
+.proj{position:relative}
+#projBtn{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;max-width:340px;height:32px;box-sizing:border-box;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:13px}
+#projBtn .ph{color:var(--muted)}
+.pj{display:inline-block;padding:1px 7px;border-radius:9px;background:var(--accent-soft);color:var(--ink);font-size:11.5px;line-height:1.5;white-space:nowrap}
+#paperTree .pj{margin-left:6px;font-size:10.5px;vertical-align:1px}
+.lib-row .s .pj{margin-left:4px}
+#projMenu{position:absolute;top:calc(100% + 4px);left:0;min-width:220px;padding:6px;z-index:56}
+#projMenu label{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:5px;cursor:pointer}
+#projMenu label:hover{background:var(--bubble)}
+#projMenu form{display:flex;gap:6px;padding:6px 2px 2px;border-top:1px solid var(--line);margin-top:4px}
+#projNew{flex:1;min-width:0;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font:inherit;font-size:13px}
 #paperTree{overflow:auto;padding:0 6px 8px}
 #paperTree details{margin-left:var(--ind,0)}
 #paperTree summary{list-style:none;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:5px;cursor:pointer;font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
@@ -64,7 +124,12 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 #paperTree .item .path{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 #paperTree .none{padding:10px;color:var(--muted)}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
-.add{display:flex;align-items:center;gap:6px;flex:1 1 320px;min-width:0}
+#statusSel{height:32px;box-sizing:border-box;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit;font-size:13px}
+#paperTree .st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:middle}
+#paperTree .st[data-s="reading"]{background:var(--accent)}
+#paperTree .st[data-s="skimmed"]{background:#c9952b}
+#paperTree .st[data-s="read"]{background:#3f8f5a}
+.add{display:flex;align-items:center;gap:6px;min-width:0}
 .add input{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-family:var(--f-mono);font-size:12.5px}
 #queueInfo{white-space:nowrap;cursor:help}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 10px;line-height:1.2}
@@ -95,6 +160,12 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 .page{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .page canvas{display:block}
 .hlLayer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.linkLayer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.linkLayer a{position:absolute;pointer-events:auto;border-radius:2px;cursor:pointer}
+.linkLayer a:hover{background:rgba(31,122,92,.16);outline:1px solid rgba(31,122,92,.45)}
+#paperPane{position:relative}
+#linkBack{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:none;font:inherit;font-size:13px;padding:6px 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}
+#linkBack.on{display:block}
 .hl{position:absolute;background:var(--hl);mix-blend-mode:multiply;border-radius:2px}
 .hl.has-note{box-shadow:inset 0 -2px 0 rgba(200,120,0,.9)}
 .hl.on{background:var(--hl-on)}
@@ -151,7 +222,15 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 .kbd{font-size:11px;color:var(--muted)}
 
 /* Review: your final review for papers under review/ (saved to <paper>.review.md) */
-#reviewBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#reviewBody,#projBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#projEdit{flex:1;min-height:0;border:0;padding:14px 18px;resize:none;font-family:var(--f-read);font-size:15px;line-height:1.6;background:var(--panel);color:var(--ink);outline:none}
+#projPreview{flex:1;overflow:auto;padding:14px 18px 24px}
+#pnSel{padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}
+#pnName{font-weight:600;font-size:13px}
+.pn-papers{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.pn-papers button{border:0;background:transparent;padding:1px 4px;border-radius:4px;color:var(--accent);font:inherit;cursor:pointer}
+.pn-papers button:hover{background:var(--accent-soft)}
+.pn-papers button[aria-current="true"]{color:var(--ink);font-weight:600;cursor:default}
 .rv-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
 .rv-bar select{border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--panel)}
 .rv-bar .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -161,6 +240,30 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 #reviewEdit{flex:1;min-height:0;border:0;padding:14px 18px;resize:none;font-family:var(--f-mono);font-size:12.5px;line-height:1.6;background:var(--panel);outline:none}
 #reviewPreview{flex:1;overflow:auto;padding:14px 18px 24px}
 /* side by side: notes/highlights/chat on the left, review on the right */
+/* notes full width: hide the paper and the splitter */
+.app.notes-full .desk{grid-template-columns:minmax(0,1fr)}
+.app.notes-full #paperPane,.app.notes-full #splitV{display:none}
+.app.notes-full #notesBody,.app.notes-full #hlBody,.app.notes-full #projEdit,.app.notes-full #projPreview{padding-inline:max(18px,calc((100% - 860px)/2))}
+#fullBtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+@media (max-width:760px){#fullBtn{display:none}#libSide{position:fixed;inset:0;z-index:58;width:auto;margin:0;border-radius:0}#sideResize{display:none}}
+#libView{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.lib-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.lib-head .grow{flex:1}
+.lib-title{font-size:15px}
+#libFind{flex:0 1 280px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#libStatus{padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+#libList{flex:1;overflow:auto;padding:8px 16px 40px}
+.lib-cat{max-width:1000px;margin:14px auto 0}
+.lib-cat h3{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding-bottom:4px;border-bottom:2px solid var(--line);font-family:var(--f-mono);font-size:13px;font-weight:600}
+.lib-cat h3 .n{color:var(--muted);font-weight:400}
+.lib-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) 110px 90px;gap:10px;align-items:baseline;width:100%;text-align:left;padding:7px 6px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.lib-row:hover,.lib-row:focus-visible{background:var(--accent-soft)}
+.lib-row[aria-current="true"]{box-shadow:inset 3px 0 0 var(--accent)}
+.lib-row .t small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.lib-row .v,.lib-row .a{color:var(--muted);font-size:13px}
+.lib-row .s{font-size:12.5px;white-space:nowrap}
+@media (max-width:760px){.lib-row{grid-template-columns:minmax(0,1fr) auto}.lib-row .v,.lib-row .a{display:none}}
+#queueInfo.has-failed{cursor:pointer;text-decoration:underline dotted}
 .side.rv-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 #reviewPane .pane-title{margin-right:auto}
 .btn.icon{display:inline-flex;align-items:center;justify-content:center;padding:4px 6px}
@@ -181,6 +284,8 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 .offer{display:flex;gap:6px;align-self:flex-start;margin-top:-4px}
 .chip{display:inline-flex;gap:6px;align-items:center;font-family:var(--f-mono);font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0}
 .thinking{color:var(--muted);font-family:var(--f-ui);font-size:13px}
+.sum-slot{margin:22px 0;padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center;font-family:var(--f-ui)}
+.sum-slot p{margin:0 0 10px;color:var(--muted);font-size:13px}
 .err{color:var(--danger);font-size:13px}
 form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;align-items:flex-end}
 #chatIn{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:160px;background:var(--panel);line-height:1.4}
@@ -216,19 +321,29 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
 
 <div class="app" id="app" data-pane="paper">
   <header>
-    <span class="brand">Reading Desk</span>
+    <button class="brand" id="brandBtn" type="button" title="Open the Agent: Claude Code for the whole desk (no terminal needed)">Reading Desk<span class="ag-dot" id="agentDot" hidden aria-label="Agent is working"></span></button>
+    <button class="btn ghost" id="libBtn" type="button" aria-controls="libSide" aria-pressed="false" title="Show or hide the Library sidebar (\)">☰ Library</button>
     <div class="picker">
-      <button id="paperSel" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Choose a paper"><span class="lbl">Loading papers…</span><span aria-hidden="true">▾</span></button>
-      <div class="float" id="paperMenu" hidden>
-        <input id="paperFind" placeholder="Filter papers" aria-label="Filter papers" autocomplete="off">
-        <div id="paperTree" role="tree"></div>
+      <button id="paperSel" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Reading: papers you have open" title="Reading: the papers you have open"><span class="lbl">Loading papers…</span><span class="oc" id="openCount" hidden></span><span class="chev" aria-hidden="true">▾</span></button>
+      <div class="float" id="openMenu" hidden>
+        <div class="om-head">Reading<span class="grow"></span></div>
+        <div id="openList"></div>
+        <div class="om-foot"><button class="btn ghost" id="omLib" type="button">Browse the Library…</button><span class="grow"></span><button class="btn ghost" id="omCloseOthers" type="button">Close others</button></div>
       </div>
     </div>
-    <form class="add" id="addForm" autocomplete="off">
-      <input id="addIn" placeholder="category url, e.g. s2t/ctc https://arxiv.org/abs/…" aria-label="Add a paper: category, a space, then its URL">
-      <button class="btn" type="submit">Add</button>
-      <span class="meta" id="queueInfo"></span>
-    </form>
+    <select id="statusSel" aria-label="Reading status" title="Reading status" hidden>
+      <option value="want to read">📌 Read later</option>
+      <option value="reading">📖 Reading</option>
+      <option value="skimmed">⚡ Quick skim</option>
+      <option value="read">✅ Read</option>
+    </select>
+    <div class="proj" id="projBox" hidden>
+      <button id="projBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Project tags for this paper"></button>
+      <div class="float" id="projMenu" hidden>
+        <div id="projList"></div>
+        <form id="projAdd" autocomplete="off"><input id="projNew" placeholder="New project" aria-label="New project name"><button class="btn" type="submit">Add</button></form>
+      </div>
+    </div>
     <div class="tools">
       <span class="meta" id="pageInfo"></span>
       <button class="btn zoom" id="zoomOut" aria-label="Zoom out">−</button>
@@ -243,16 +358,37 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
     </div>
   </header>
 
+  <aside class="pane" id="libSide" aria-label="Library" hidden>
+    <div class="side-head">
+      <span class="pane-title">Library</span>
+      <button class="btn ghost icon" id="libExpand" type="button" title="Expand: every paper with venue, status and date added">⤢</button>
+      <button class="btn ghost icon" id="sideClose" type="button" aria-label="Hide the Library" title="Hide (\)">✕</button>
+    </div>
+    <form class="add" id="addForm" autocomplete="off">
+      <input id="addIn" placeholder="[category] url" title="Optional category, a space, then the URL. Without a category Claude picks one (or makes a new one)." aria-label="Add a paper: optional category, a space, then its URL">
+      <button class="btn" type="submit">Add</button>
+      <span class="meta" id="queueInfo"></span>
+    </form>
+    <div class="side-filter">
+      <input id="paperFind" placeholder="Filter papers" aria-label="Filter papers" autocomplete="off">
+      <select id="sideStatus" aria-label="Filter by status"><option value="">All</option><option value="want to read">📌 Read later</option><option value="reading">📖 Reading</option><option value="skimmed">⚡ Quick skim</option><option value="read">✅ Read</option></select>
+    </div>
+    <div id="paperTree" role="tree"></div>
+    <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Resize the Library"></div>
+  </aside>
+
   <main class="desk" id="desk">
     <section class="pane" id="paperPane" aria-label="Paper">
       <div id="viewer"><div class="empty" id="viewerEmpty">Loading the paper…</div></div>
+      <button id="linkBack" title="Back to where you clicked the link (Alt+←)">↩ Back</button>
     </section>
     <div class="split split-v" id="splitV" role="separator" aria-orientation="vertical" aria-label="Resize paper and notes"></div>
     <div class="side">
       <section class="pane" id="notesPane" aria-label="Notes">
         <div class="pane-head">
           <div class="tabs" role="tablist">
-            <button class="tab" id="tabNotes" aria-selected="true">Notes</button>
+            <button class="tab" id="tabNotes" aria-selected="true" title="Claude's summary notes for this paper">Summary</button>
+            <button class="tab" id="tabProj" aria-selected="false" title="The project note, shared by every paper with this project tag" hidden>Project</button>
             <button class="tab" id="tabHl" aria-selected="false">Highlights<span class="count" id="hlCount">0</span></button>
             <button class="tab" id="tabChat" aria-selected="false">Chat</button>
             <button class="tab" id="tabReview" aria-selected="false" hidden>Review</button>
@@ -260,10 +396,22 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
           <span class="meta" id="notesStamp" style="margin-left:auto"></span>
           <span class="meta" id="chatState" style="margin-left:auto" hidden></span>
           <button class="btn ghost" id="editBtn">Edit</button>
+          <button class="btn ghost icon" id="fullBtn" aria-pressed="false" title="Fill the screen (Esc to go back)" aria-label="Show notes across the whole window"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-4.5 4.5M2.5 13.5l4.5-4.5"/></svg></button>
           <button class="btn ghost icon" id="splitBtn" aria-pressed="false" title="Review side by side" aria-label="Show the review side by side with notes, highlights and chat" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="8" y1="2.5" x2="8" y2="13.5"/></svg></button>
         </div>
         <div id="notesBody" class="md"><p class="thinking">Loading notes…</p></div>
         <textarea id="notesEdit" hidden aria-label="Edit notes markdown"></textarea>
+        <div id="projBody" hidden>
+          <div class="rv-bar">
+            <span id="pnName"></span><select id="pnSel" aria-label="Which project note" hidden></select>
+            <span class="seg" role="group" aria-label="View"><button type="button" id="pnWrite" aria-pressed="true">Write</button><button type="button" id="pnPrev" aria-pressed="false">Preview</button></span>
+            <span class="grow"></span>
+            <span class="meta" id="pnSaved"></span>
+          </div>
+          <textarea id="projEdit" aria-label="Project note (Markdown)" spellcheck="true" placeholder="Notes for the whole project (Markdown). Every paper tagged with this project opens the same note. Saves as you type, to projects/<name>.md."></textarea>
+          <div id="projPreview" class="md" hidden></div>
+          <div class="pn-papers" id="pnPapers"></div>
+        </div>
         <div id="hlBody" hidden></div>
         <div id="reviewBody" hidden>
           <div class="rv-bar">
@@ -303,6 +451,33 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
   <button class="sw" data-c="green" title="Highlight green" aria-label="Highlight green"></button>
   <button class="btn" id="selNote">Comment</button>
   <button class="btn" id="selAsk">Chat</button></div>
+<div id="libView" hidden role="dialog" aria-label="Library">
+  <div class="lib-head">
+    <b class="lib-title">Library</b>
+    <input id="libFind" placeholder="Filter by title, venue or category" aria-label="Filter papers" autocomplete="off">
+    <select id="libStatus" aria-label="Filter by status"><option value="">All statuses</option><option value="want to read">📌 Read later</option><option value="reading">📖 Reading</option><option value="skimmed">⚡ Quick skim</option><option value="read">✅ Read</option></select>
+    <span class="meta" id="libCount"></span>
+    <span class="grow"></span>
+    <button class="btn ghost" id="libClose" type="button">Close</button>
+  </div>
+  <div id="libList"></div>
+</div>
+<div id="agentView" hidden role="dialog" aria-label="Agent">
+  <div class="lib-head">
+    <b class="lib-title">Agent</b>
+    <span class="meta" id="agentState"></span>
+    <span class="grow"></span>
+    <button class="btn ghost" id="agentRestart" type="button" title="Restart the Desk server (needed after server changes)">Restart server</button>
+    <button class="btn ghost" id="agentNew" type="button" title="Start a fresh conversation (the old one is kept in _desk/local/logs)">New conversation</button>
+    <button class="btn ghost" id="agentClose" type="button">Close</button>
+  </div>
+  <div id="agentLog" aria-live="polite"></div>
+  <form class="composer" id="agentForm">
+    <textarea id="agentIn" rows="2" placeholder="Ask Claude Code to do anything in Readings/ (Enter sends, Shift+Enter for a new line)"></textarea>
+    <button class="btn primary" id="agentSend" type="submit">Send</button>
+    <button class="btn" id="agentStop" type="button" hidden>Stop</button>
+  </form>
+</div>
 <div class="float" id="pop" hidden>
   <div class="row"><span class="meta" id="popMeta"></span><span class="swatches" id="popColors">
     <button class="sw" data-c="yellow" aria-label="Yellow"></button><button class="sw" data-c="red" aria-label="Red"></button><button class="sw" data-c="green" aria-label="Green"></button></span><span class="grow"></span><button class="btn ghost" id="popClose" aria-label="Close">✕</button></div>
@@ -383,6 +558,8 @@ async function boot(){
   initLayout();
   const [db, sample] = await Promise.all([use("db"), use("sample")]);
   S.db = db; S.sample = sample;
+  if (db && window.deskApi) setTimeout(agentWatch, 0); // shows the header dot if the Agent is mid-task
+  if (location.hash === "#agent") setTimeout(openAgent, 0); // localhost:8765/#agent opens straight to the Agent
   if (!sample) { $("#chatState").textContent = "chat unavailable here"; }
   if (!db) {
     $("#paperSel .lbl").textContent = "Open this page in Claude to load your papers";
@@ -398,19 +575,35 @@ async function boot(){
     const pick = papers.some((p) => p.id === want) ? want : papers[0].id;
     if (pick !== S.slug) selectPaper(pick); else renderPicker();
   }, () => toast("Couldn't load the paper list."));
+  db.doc("meta/reading").onSnapshot((d) => {
+    S.open = d.exists ? [...(d.data().list || [])] : (S.openLoaded ? [] : S.open);
+    const first = !S.openLoaded; S.openLoaded = true;
+    if (first && S.slug && !S.open.includes(S.slug)) { S.open.push(S.slug); saveOpen(); }
+    renderOpen();
+  }, () => {});
+  db.doc("meta/projects").onSnapshot((d) => { S.projects = d.exists ? [...(d.data().list || [])] : []; renderPicker(); }, () => {});
   let seen = null;
   db.collection("requests").onSnapshot((snap) => {
     const reqs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    S.reqs = reqs; renderSumSlot();
+    const what = (r) => r.kind === "summarize" ? "summary of " + ((S.papers || []).find((p) => p.id === r.slug)?.short || r.slug) : `${r.category === "undefined" ? "(auto category)" : r.category} ${r.url}`;
     const by = (st) => reqs.filter((r) => r.status === st);
     const a = by("adding"), q = by("queued"), f = by("failed");
     const el = $("#queueInfo");
-    el.textContent = [a.length ? "adding a paper…" : "", q.length ? `${q.length} queued` : "", f.length ? `${f.length} failed` : ""].filter(Boolean).join(" · ");
-    el.title = [...a.map((r) => `Adding: ${r.category} ${r.url}`), ...q.map((r) => `Queued: ${r.category} ${r.url}`), ...f.map((r) => `Failed: ${r.category} ${r.url}${r.note ? " (" + r.note + ")" : ""}`)].join("\n");
+    el.textContent = [a.length ? (a[0].kind === "summarize" ? "writing a summary…" : "adding a paper…") : "", q.length ? `${q.length} queued` : "", f.length ? `${f.length} failed` : ""].filter(Boolean).join(" · ");
+    el.classList.toggle("has-failed", f.length > 0);
+    el.onclick = f.length ? async () => {
+      const list = f.map((r) => `• ${what(r)}${r.note ? "\n  " + r.note : ""}`).join("\n");
+      if (!confirm(`These adds failed:\n\n${list}\n\nDismiss them? (Nothing else is deleted; add the paper again or ask Claude to file the PDF.)`)) return;
+      for (const r of f) { try { await S.db.doc("requests/" + r.id).update({ status: "dismissed" }); } catch {} }
+    } : null;
+    el.title = (f.length ? "Click to see why and dismiss.\n" : "") + [...a.map((r) => `Working: ${what(r)}`), ...q.map((r) => `Queued: ${what(r)}`), ...f.map((r) => `Failed: ${what(r)}${r.note ? " (" + r.note + ")" : ""}`)].join("\n");
     // announce papers that finished while the page is open
     if (seen) for (const r of reqs) {
       if (seen[r.id] === r.status) continue;
-      if (r.status === "done" && seen[r.id]) toast(`Added ${r.title || r.slug} to the paper list.`);
-      if (r.status === "failed" && seen[r.id]) toast(`Couldn't add ${r.url}: ${r.note || "unknown error"}`);
+      if (r.status === "done" && seen[r.id] && r.kind !== "summarize" && r.slug) addOpen(r.slug);
+      if (r.status === "done" && seen[r.id]) toast(r.kind === "summarize" ? `The summary of ${r.title || r.slug} is ready.` : `Added ${r.title || r.slug} to the paper list.`);
+      if (r.status === "failed" && seen[r.id]) toast(r.kind === "summarize" ? `Couldn't write the summary: ${r.note || "unknown error"}` : `Couldn't add ${r.url}: ${r.note || "unknown error"}`);
     }
     seen = Object.fromEntries(reqs.map((r) => [r.id, r.status]));
   }, () => {});
@@ -420,38 +613,139 @@ function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;
 /* ---------- Paper picker: topic tree ---------- */
 const paperName = (p) => p.short || p.title || p.id;
 const isReview = (p) => /^review(\/|$)/i.test(String(p?.topic || ""));
+const STATUS_LABEL = { "want to read":"Read later", reading:"Reading", skimmed:"Quick skim", read:"Read" };
+$("#statusSel").addEventListener("change", async (e) => {
+  const v = e.target.value, slug = S.slug; if (!S.db || !slug) return;
+  try { await serial("status/" + slug, () => S.db.doc("papers/" + slug).update({ status: v })); toast("Status: " + STATUS_LABEL[v]); }
+  catch { toast("Couldn't save the status."); }
+});
+/* ---------- Library: every paper, grouped by category ---------- */
+const STATUS_ICON = { "want to read":"📌", reading:"📖", skimmed:"⚡", read:"✅" };
+function renderLib(){
+  const q = $("#libFind").value.trim().toLowerCase(), st = $("#libStatus").value;
+  const papers = (S.papers || []).filter((p) => matchFilter(p, st) &&
+    (!q || [p.title, p.short, p.topic, p.venue].some((v) => String(v || "").toLowerCase().includes(q))));
+  $("#libCount").textContent = `${papers.length} paper${papers.length === 1 ? "" : "s"}`;
+  const groups = {};
+  for (const p of papers) (groups[p.topic || "undefined"] ||= []).push(p);
+  const rank = (t) => { const r = t.split("/")[0]; return r === "review" ? 2 : r === "undefined" ? 1 : 0; };
+  const cats = Object.keys(groups).sort((a, b) => (rank(a) - rank(b)) || a.localeCompare(b));
+  const box = $("#libList");
+  if (!cats.length) { box.innerHTML = '<p class="thinking" style="text-align:center;margin-top:40px">No papers match.</p>'; return; }
+  box.replaceChildren(...cats.map((c) => {
+    const sec = document.createElement("section"); sec.className = "lib-cat";
+    const h = document.createElement("h3"); h.textContent = c + "/"; const n = document.createElement("span"); n.className = "n"; n.textContent = groups[c].length; h.append(n); sec.append(h);
+    for (const p of groups[c].sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")))) {
+      const r = document.createElement("button"); r.type = "button"; r.className = "lib-row"; r.setAttribute("aria-current", String(p.id === S.slug));
+      const status = p.status || "want to read";
+      r.innerHTML = '<span class="t"></span><span class="v"></span><span class="s"></span><span class="a"></span>';
+      r.querySelector(".t").textContent = paperName(p);
+      if (p.title && p.title !== paperName(p)) { const sm = document.createElement("small"); sm.textContent = p.title; r.querySelector(".t").append(sm); }
+      r.querySelector(".v").textContent = p.venue || "";
+      r.querySelector(".s").textContent = isReview(p) && p.reviewStatus ? "Review: " + p.reviewStatus : (STATUS_ICON[status] || "") + " " + (STATUS_LABEL[status] || status);
+      for (const pj of p.projects || []) { const c = document.createElement("span"); c.className = "pj"; c.textContent = pj; r.querySelector(".s").append(c); }
+      r.querySelector(".a").textContent = p.added || "";
+      r.onclick = () => { closeLib(); if (p.id !== S.slug) selectPaper(p.id); };
+      sec.append(r);
+    }
+    return sec;
+  }));
+}
+function openLib(){ $("#libView").hidden = false; renderLib(); $("#libFind").focus(); }
+function closeLib(){ $("#libView").hidden = true; }
+$("#libExpand").onclick = openLib;
+$("#libClose").onclick = closeLib;
+$("#libFind").addEventListener("input", renderLib);
+$("#libStatus").addEventListener("change", renderLib);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#libView").hidden) { e.stopImmediatePropagation(); closeLib(); } }, true);
+/* ---------- Project tags: a short list you keep (meta/projects); each paper can carry any of them ---------- */
+const allProjects = () => [...new Set([...(S.projects || []), ...(S.papers || []).flatMap((p) => p.projects || [])])];
+function matchFilter(p, f){
+  if (!f) return true;
+  if (f.startsWith("p:")) return (p.projects || []).includes(f.slice(2));
+  return (p.status || "want to read") === f;
+}
+function fillFilters(){
+  for (const sel of [$("#sideStatus"), $("#libStatus")]) {
+    let g = sel.querySelector("optgroup"); if (!g) { g = document.createElement("optgroup"); g.label = "Projects"; sel.append(g); }
+    const want = allProjects(), have = [...g.children].map((o) => o.value.slice(2));
+    if (want.join("\n") === have.join("\n")) continue;
+    const v = sel.value;
+    g.replaceChildren(...want.map((n) => { const o = document.createElement("option"); o.value = "p:" + n; o.textContent = "🏷 " + n; return o; }));
+    sel.value = [...sel.options].some((o) => o.value === v) ? v : "";
+  }
+}
+function renderProj(){
+  const cur = (S.papers || []).find((p) => p.id === S.slug), box = $("#projBox");
+  box.hidden = !cur; if (!cur) return;
+  const mine = cur.projects || [], btn = $("#projBtn");
+  btn.replaceChildren(...(mine.length ? mine.map((n) => { const c = document.createElement("span"); c.className = "pj"; c.textContent = n; return c; }) : [Object.assign(document.createElement("span"), { className: "ph", textContent: "🏷 Project" })]));
+  if (!$("#projMenu").hidden) {
+    $("#projList").replaceChildren(...allProjects().map((n) => {
+      const l = document.createElement("label"), c = document.createElement("input");
+      c.type = "checkbox"; c.checked = mine.includes(n); c.onchange = () => setProject(n, c.checked);
+      l.append(c, document.createTextNode(n)); return l;
+    }));
+  }
+}
+async function setProject(name, on){
+  const slug = S.slug, cur = (S.papers || []).find((p) => p.id === slug); if (!cur || !S.db) return;
+  const next = on ? [...new Set([...(cur.projects || []), name])] : (cur.projects || []).filter((n) => n !== name);
+  cur.projects = next; renderPicker();
+  try { await serial("proj/" + slug, () => S.db.doc("papers/" + slug).update({ projects: next })); }
+  catch { toast("Couldn't save the project tag."); }
+}
+function openProj(){ $("#projMenu").hidden = false; $("#projBtn").setAttribute("aria-expanded", "true"); renderProj(); }
+function closeProj(){ $("#projMenu").hidden = true; $("#projBtn").setAttribute("aria-expanded", "false"); }
+$("#projBtn").onclick = () => $("#projMenu").hidden ? openProj() : closeProj();
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".proj")) closeProj(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#projMenu").hidden) { closeProj(); $("#projBtn").focus(); } });
+$("#projAdd").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const n = $("#projNew").value.trim().replace(/[|,]/g, " ").replace(/\s+/g, " "); if (!n || !S.db) return;
+  $("#projNew").value = "";
+  if (!(S.projects || []).includes(n)) {
+    S.projects = [...(S.projects || []), n];
+    try { await S.db.doc("meta/projects").set({ list: S.projects }); } catch { toast("Couldn't save the project list."); }
+  }
+  setProject(n, true);
+});
 function renderPicker(){
+  fillFilters(); renderProj(); renderProjNote(); renderOpen();
+  if (!$("#libView").hidden) renderLib();
   const papers = S.papers || [], cur = papers.find((p) => p.id === S.slug);
+  const ss = $("#statusSel"); ss.hidden = !cur;
+  if (cur && document.activeElement !== ss) ss.value = STATUS_LABEL[cur.status] ? cur.status : "want to read";
   if (cur) {
     const lbl = $("#paperSel .lbl"); lbl.replaceChildren();
     if (cur.topic) { const t = document.createElement("span"); t.className = "topic"; t.textContent = cur.topic + " · "; lbl.append(t); }
     lbl.append(paperName(cur));
   }
-  if (!$("#paperMenu").hidden) renderTree();
+  if (!$("#libSide").hidden) renderTree();
 }
 function renderTree(){
-  const box = $("#paperTree"), q = $("#paperFind").value.trim().toLowerCase();
-  const papers = S.papers || [];
+  const box = $("#paperTree"), q = $("#paperFind").value.trim().toLowerCase(), st = $("#sideStatus").value;
+  const papers = (S.papers || []).filter((p) => matchFilter(p, st));
   const item = (p, showPath) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "item"; b.dataset.id = p.id;
     b.setAttribute("aria-current", String(p.id === S.slug));
     b.textContent = paperName(p);
+    if (p.status && p.status !== "want to read") { const d = document.createElement("span"); d.className = "st"; d.dataset.s = p.status; d.title = STATUS_LABEL[p.status] || p.status; b.append(d); }
+    for (const pj of p.projects || []) { const c = document.createElement("span"); c.className = "pj"; c.textContent = pj; b.append(c); }
     if (isReview(p) && (p.reviewStatus === "final" || p.reviewStatus === "submitted")) { const pl = document.createElement("span"); pl.className = "rv-pill"; pl.dataset.s = p.reviewStatus; pl.textContent = p.reviewStatus; b.append(pl); }
     if (showPath && p.topic) { const s = document.createElement("span"); s.className = "path"; s.textContent = p.topic; b.append(s); }
     b.title = p.title || "";
     return b;
   };
-  if (q) {
-    const hits = papers.filter((p) => [p.title, p.short, p.topic, p.venue].some((v) => String(v || "").toLowerCase().includes(q)));
-    if (!hits.length) { box.innerHTML = '<div class="none">No papers match.</div>'; return; }
-    box.replaceChildren(...hits.map((p) => item(p, true)));
-    return;
-  }
+  // filtering keeps the folders: only matching papers (and the folders that hold them) show, all opened
+  const filtering = !!(q || st);
+  const shown = !q ? papers : papers.filter((p) => [p.title, p.short, p.topic, p.venue].some((v) => String(v || "").toLowerCase().includes(q)));
+  if (filtering && !shown.length) { box.innerHTML = '<div class="none">No papers match.</div>'; return; }
   // build the tree: each "/" in a topic is one level; papers sit at their deepest topic
   const root = { kids: {}, papers: [] };
-  for (const p of papers) {
+  for (const p of shown) {
     let node = root;
-    for (const seg of String(p.topic || "(no topic)").split("/").filter(Boolean)) node = node.kids[seg] ||= { kids: {}, papers: [] };
+    for (const seg of String(p.topic || "undefined").split("/").filter(Boolean)) node = node.kids[seg] ||= { kids: {}, papers: [] };
     node.papers.push(p);
   }
   const count = (n) => n.papers.length + Object.values(n.kids).reduce((a, k) => a + count(k), 0);
@@ -459,16 +753,17 @@ function renderTree(){
   const curTopic = (papers.find((p) => p.id === S.slug)?.topic || "");
   const build = (node, path, depth) => {
     const out = [];
-    for (const name of Object.keys(node.kids).sort((a, b) => a.localeCompare(b))) {
+    const rank = (n) => depth ? 0 : n === "review" ? 2 : n === "undefined" ? 1 : 0;
+    for (const name of Object.keys(node.kids).sort((a, b) => (rank(a) - rank(b)) || a.localeCompare(b))) {
       const k = node.kids[name], full = path ? path + "/" + name : name;
       const d = document.createElement("details");
       d.style.setProperty("--ind", depth ? "12px" : "0");
       // folders start open; ones you collapse stay collapsed, except the current paper's
-      d.open = !closed.has(full) || curTopic === full || curTopic.startsWith(full + "/");
+      d.open = filtering || !closed.has(full) || curTopic === full || curTopic.startsWith(full + "/");
       const sm = document.createElement("summary");
       sm.append(name + "/"); const n = document.createElement("span"); n.className = "n"; n.textContent = count(k); sm.append(n);
       d.append(sm, ...build(k, full, depth + 1));
-      d.addEventListener("toggle", () => {
+      if (!filtering) d.addEventListener("toggle", () => {
         const c = new Set(JSON.parse(store.get("desk.closedTopics") || "[]"));
         d.open ? c.delete(full) : c.add(full);
         store.set("desk.closedTopics", JSON.stringify([...c]));
@@ -480,14 +775,68 @@ function renderTree(){
   };
   box.replaceChildren(...build(root, "", 0));
 }
-function openPicker(){
-  $("#paperMenu").hidden = false; $("#paperSel").setAttribute("aria-expanded", "true");
-  $("#paperFind").value = ""; renderTree();
-  $("#paperTree .item[aria-current='true']")?.scrollIntoView({ block: "nearest" });
-  $("#paperFind").focus();
+/* the sidebar stays open until you hide it (on a phone it covers the screen and hides after you pick) */
+function setSide(on, focus){
+  $("#libSide").hidden = !on; $("#libBtn").setAttribute("aria-pressed", String(on));
+  store.set("desk.side", on ? "1" : "0");
+  if (on) { renderTree(); $("#paperTree .item[aria-current='true']")?.scrollIntoView({ block: "nearest" }); if (focus) $("#paperFind").focus(); }
+  refit();
 }
-function closePicker(){ $("#paperMenu").hidden = true; $("#paperSel").setAttribute("aria-expanded", "false"); }
-$("#paperSel").onclick = () => $("#paperMenu").hidden ? openPicker() : closePicker();
+$("#libBtn").onclick = () => setSide($("#libSide").hidden, true);
+$("#sideClose").onclick = () => setSide(false);
+/* ---------- Reading: papers stay in this list from the moment you open (or add) them until you close them with × ---------- */
+S.open = []; S.openLoaded = false;
+const saveOpen = () => { if (S.db && S.openLoaded) serial("meta/reading", () => S.db.doc("meta/reading").set({ list: S.open })).catch(() => toast("Couldn't save the Reading list.")); };
+function addOpen(slug){
+  if (!slug || S.open.includes(slug)) return;
+  S.open = [...S.open, slug]; saveOpen(); renderOpen();
+}
+function closeOpen(slug){
+  const i = S.open.indexOf(slug); if (i < 0) return;
+  S.open = S.open.filter((x) => x !== slug); saveOpen();
+  // closing the paper on screen moves to its neighbour in the list
+  if (slug === S.slug && S.open.length) selectPaper(S.open[Math.min(i, S.open.length - 1)]);
+  renderOpen();
+}
+function renderOpen(){
+  const papers = S.papers || [], byId = Object.fromEntries(papers.map((p) => [p.id, p]));
+  const list = S.open.filter((id) => byId[id]);
+  const oc = $("#openCount"); oc.hidden = list.length < 2; oc.textContent = list.length + " open";
+  if ($("#openMenu").hidden) return;
+  const box = $("#openList");
+  if (!list.length) { box.innerHTML = '<div class="om-none">Nothing open. Papers you open from the Library stay here until you close them.</div>'; return; }
+  box.replaceChildren(...list.map((id) => {
+    const p = byId[id], row = document.createElement("div"); row.className = "om-row"; row.setAttribute("aria-current", String(id === S.slug));
+    const go = document.createElement("button"); go.type = "button"; go.className = "om-go"; go.title = p.title || "";
+    const t = document.createElement("span"); t.className = "t"; t.textContent = paperName(p);
+    if (p.status && p.status !== "want to read") { const d = document.createElement("span"); d.className = "st"; d.dataset.s = p.status; t.append(" ", d); }
+    const pa = document.createElement("span"); pa.className = "path"; pa.textContent = (p.topic || "undefined") + ((p.projects || []).length ? " · " + p.projects.join(", ") : "");
+    go.append(t, pa);
+    go.onclick = () => { closeOpenMenu(); if (id !== S.slug) selectPaper(id); };
+    const x = document.createElement("button"); x.type = "button"; x.className = "om-x"; x.textContent = "×"; x.title = "Close (remove from Reading)"; x.setAttribute("aria-label", "Close " + paperName(p));
+    x.onclick = (e) => { e.stopPropagation(); closeOpen(id); };
+    row.append(go, x); return row;
+  }));
+}
+function openOpenMenu(){ $("#openMenu").hidden = false; $("#paperSel").setAttribute("aria-expanded", "true"); renderOpen(); $("#openList .om-row[aria-current='true'] .om-go")?.focus(); }
+function closeOpenMenu(){ $("#openMenu").hidden = true; $("#paperSel").setAttribute("aria-expanded", "false"); }
+$("#paperSel").onclick = () => $("#openMenu").hidden ? openOpenMenu() : closeOpenMenu();
+$("#omLib").onclick = () => { closeOpenMenu(); setSide(true, true); };
+$("#omCloseOthers").onclick = () => { S.open = S.slug ? [S.slug] : []; saveOpen(); renderOpen(); };
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".picker")) closeOpenMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#openMenu").hidden) { closeOpenMenu(); $("#paperSel").focus(); } });
+$("#sideStatus").addEventListener("change", renderTree);
+{ const w = +store.get("desk.sideW"); if (w) $("#libSide").style.setProperty("--sideW", w + "px"); }
+$("#sideResize").addEventListener("pointerdown", (e) => {
+  e.preventDefault(); const side = $("#libSide"), x0 = e.clientX, w0 = side.offsetWidth;
+  const move = (ev) => side.style.setProperty("--sideW", Math.max(200, Math.min(560, w0 + ev.clientX - x0)) + "px");
+  const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); store.set("desk.sideW", String(side.offsetWidth)); refit(); };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "\\" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+  e.preventDefault(); setSide($("#libSide").hidden, false);
+});
 $("#paperFind").addEventListener("input", renderTree);
 $("#paperFind").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { const first = $("#paperTree .item"); if (first) first.click(); }
@@ -495,7 +844,7 @@ $("#paperFind").addEventListener("keydown", (e) => {
 });
 $("#paperTree").addEventListener("click", (e) => {
   const b = e.target.closest(".item"); if (!b) return;
-  closePicker(); $("#paperSel").focus();
+  if (narrow.matches) setSide(false);
   if (b.dataset.id !== S.slug) selectPaper(b.dataset.id);
 });
 $("#paperTree").addEventListener("keydown", (e) => {
@@ -504,14 +853,13 @@ $("#paperTree").addEventListener("keydown", (e) => {
   const i = items.indexOf(document.activeElement); if (i < 0) return;
   e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus();
 });
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".picker")) closePicker(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#paperMenu").hidden) { closePicker(); $("#paperSel").focus(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && narrow.matches && !$("#libSide").hidden) setSide(false); });
 
 function selectPaper(slug){
-  flushReview();
+  flushReview(); flushProj();
   S.paperUnsubs.forEach((u) => u()); S.paperUnsubs = [];
   S.rv = { slug, dirty:false, saved:null }; $("#reviewEdit").value = "";
-  S.slug = slug; store.set("desk.paper", slug); renderPicker();
+  S.slug = slug; store.set("desk.paper", slug); addOpen(slug); renderPicker();
   S.annots = []; S.chat = []; S.paper = null; renderChat(); renderHlList();
   if (S.ctl) S.ctl.abort();
   const db = S.db;
@@ -519,7 +867,7 @@ function selectPaper(slug){
     if (!d.exists) return;
     S.paper = d.data();
     if (S.paper.pdf && S.paper.pdf !== S.pdfPath) loadPdf(S.paper.pdf);
-    renderNotes(); renderReview();
+    renderNotes(); renderReview(); renderProjNote();
   }));
   S.paperUnsubs.push(db.collection(`papers/${slug}/annotations`).onSnapshot((snap) => {
     S.annots = snap.docs.map((d) => ({ id:d.id, ...d.data() })).sort((a,b) => (a.page - b.page) || ((a.rects?.[0]?.y||0) - (b.rects?.[0]?.y||0)));
@@ -548,7 +896,7 @@ async function loadPdf(path){
   }
   if (token !== loadToken) return;
   viewer.innerHTML = "";
-  S.pages = [];
+  S.pages = []; S.pdfDoc = doc; S.linkBack = []; $("#linkBack")?.classList.remove("on");
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
     if (token !== loadToken) return;
@@ -588,13 +936,58 @@ async function renderPage(p){
   p.task = p.page.render({ canvasContext: canvas.getContext("2d"), viewport: vp, transform: dpr !== 1 ? [dpr,0,0,dpr,0,0] : null });
   try { await p.task.promise; } catch { return; }
   if (p.rendered !== scale) return;
-  p.div.replaceChildren(canvas, hl, tl);
+  const ll = document.createElement("div"); ll.className = "linkLayer";
+  p.div.replaceChildren(canvas, hl, tl, ll);
+  drawLinks(p, vp, ll);
   try {
     const tc = await p.page.getTextContent();
     pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] });
   } catch {}
   drawHighlights(p);
 }
+/* PDF links: web links open in a new tab; internal ones (citations, figures, sections) jump within the paper */
+async function drawLinks(p, vp, layer){
+  let anns; try { anns = await p.page.getAnnotations({ intent: "display" }); } catch { return; }
+  for (const a of anns) {
+    if (a.subtype !== "Link" || (!a.url && !a.unsafeUrl && a.dest == null)) continue;
+    const [x1, y1, x2, y2] = pdfjsLib.Util.normalizeRect(vp.convertToViewportRectangle(a.rect));
+    const el = document.createElement("a");
+    Object.assign(el.style, { left: x1 + "px", top: y1 + "px", width: (x2 - x1) + "px", height: (y2 - y1) + "px" });
+    const url = a.url || a.unsafeUrl;
+    if (url) {
+      if (!/^(https?:|mailto:)/i.test(url)) continue;
+      el.href = url; el.target = "_blank"; el.rel = "noopener noreferrer"; el.title = url;
+    } else {
+      el.href = "#"; el.title = "Go to " + (typeof a.dest === "string" ? a.dest : "linked spot");
+      el.addEventListener("click", (e) => { e.preventDefault(); followDest(a.dest); });
+    }
+    layer.append(el);
+  }
+}
+async function followDest(dest){
+  const doc = S.pdfDoc; if (!doc) return;
+  try {
+    if (typeof dest === "string") dest = await doc.getDestination(dest);
+    if (!Array.isArray(dest)) return;
+    const idx = typeof dest[0] === "number" ? dest[0] : await doc.getPageIndex(dest[0]);
+    const p = S.pages[idx]; if (!p) return;
+    let frac = 0;
+    if (dest[1]?.name === "XYZ" && dest[3] != null) frac = Math.max(0, 1 - dest[3] / p.vp1.height);
+    else if (dest[1]?.name === "FitH" || dest[1]?.name === "FitBH") frac = dest[2] != null ? Math.max(0, 1 - dest[2] / p.vp1.height) : 0;
+    S.linkBack.push(viewer.scrollTop);
+    $("#linkBack").classList.add("on");
+    viewer.scrollTo({ top: p.div.offsetTop + frac * p.div.offsetHeight - 24 });
+  } catch {}
+}
+function linkGoBack(){
+  if (!S.linkBack?.length) return;
+  viewer.scrollTo({ top: S.linkBack.pop() });
+  if (!S.linkBack.length) $("#linkBack").classList.remove("on");
+}
+$("#linkBack").addEventListener("click", linkGoBack);
+document.addEventListener("keydown", (e) => {
+  if (e.altKey && e.key === "ArrowLeft" && S.linkBack?.length && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) { e.preventDefault(); linkGoBack(); }
+});
 async function extractText(doc, token){
   const parts = [], lines = [];
   for (const p of S.pages) {
@@ -852,6 +1245,7 @@ function renderHlList(){
     el.onclick = () => {
       const p = S.pages[a.page - 1]; if (!p) return;
       if (matchMedia("(max-width:760px)").matches) showPane("paper");
+      if ($("#app").classList.contains("notes-full")) setNotesFull(false);
       viewer.scrollTo({ top: p.div.offsetTop + (a.rects?.[0]?.y || 0) * p.div.offsetHeight - 80, behavior: "smooth" });
       S.popId = a.id; S.pages.forEach(drawHighlights); setTimeout(() => { if (S.popId === a.id) { S.popId = null; S.pages.forEach(drawHighlights); } }, 1800);
     };
@@ -865,10 +1259,37 @@ function renderNotes(){
   if (p.notesUpdatedAt) $("#notesStamp").textContent = "updated " + new Date(p.notesUpdatedAt).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
   if (S.editing) return;
   const body = $("#notesBody");
-  const had = body.dataset.src;
-  body.innerHTML = p.notes ? md(p.notes) : '<p class="thinking">No notes yet.</p>';
-  body.dataset.src = p.notes || "";
-  if (had && had !== body.dataset.src) { body.classList.remove("flash"); void body.offsetWidth; body.classList.add("flash"); }
+  const had = body.dataset.src, src = p.notes || "";
+  // redraw only when the notes text changed (the paper record also changes on review saves, status, etc.),
+  // and keep the reader's scroll position across the redraw
+  const same = body.dataset.slug === S.slug;
+  if (same && had === src && body.childElementCount) return;
+  const top = same ? body.scrollTop : 0;
+  body.dataset.slug = S.slug;
+  body.innerHTML = src ? md(src.replace(NO_SUMMARY_RE, "")) : "";
+  if (!src || NO_SUMMARY_RE.test(src)) { const d = document.createElement("div"); d.className = "sum-slot"; d.id = "sumSlot"; body.append(d); }
+  body.dataset.src = src;
+  renderSumSlot();
+  body.scrollTop = top;
+  if (same && had && had !== src) { body.classList.remove("flash"); void body.offsetWidth; body.classList.add("flash"); }
+}
+/* papers are filed without a summary; the Summary tab offers to write it (a background Claude Code run, like adding) */
+const NO_SUMMARY_RE = /<!--\s*summary: not written yet[^>]*-->\s*/;
+function renderSumSlot(){
+  const slot = $("#sumSlot"); if (!slot) return;
+  const job = (S.reqs || []).find((r) => r.kind === "summarize" && r.slug === S.slug && (r.status === "queued" || r.status === "adding"));
+  const failed = (S.reqs || []).filter((r) => r.kind === "summarize" && r.slug === S.slug && r.status === "failed").pop();
+  slot.replaceChildren();
+  const p = document.createElement("p");
+  if (job) { p.textContent = job.status === "adding" ? "Claude is reading the paper and writing the summary. It appears here when done (a few minutes)." : "Queued: the summary starts after the papers ahead of it."; slot.append(p); return; }
+  p.textContent = failed ? "The last try failed: " + (failed.note || "unknown error") : "No summary yet.";
+  const b = document.createElement("button"); b.className = "btn primary"; b.type = "button"; b.textContent = "Create summary";
+  b.onclick = async () => {
+    if (!S.db || !S.slug) return; b.disabled = true;
+    try { await S.db.collection("requests").add({ kind: "summarize", slug: S.slug, status: "queued", createdAt: new Date().toISOString() }); toast("Writing the summary. It shows up here in a few minutes."); }
+    catch { b.disabled = false; toast("Couldn't start the summary."); }
+  };
+  slot.append(p, b);
 }
 async function saveNotes(next){
   if (!S.db || !S.slug) throw new Error("Notes store unavailable");
@@ -876,17 +1297,22 @@ async function saveNotes(next){
   S.paper = { ...S.paper, notes: next };
 }
 function setNotesTab(which){
-  if (!["notes", "hl", "chat", "review"].includes(which)) which = "notes";
-  // the Review tab exists only for papers under review/; remember the wish so it comes back on the next review paper
+  if (!["notes", "proj", "hl", "chat", "review"].includes(which)) which = "notes";
+  // Review exists only for papers under review/, and your own Notes only for the others:
+  // when the wished-for tab isn't available, show Summary but remember the wish for the next paper
   if (which === "review" && S.paper && !isReview(S.paper)) { store.set("desk.tab", "review"); which = "notes"; }
+  else if (which === "proj" && S.paper && !paperProjects().length) { store.set("desk.tab", "proj"); which = "notes"; }
   else if (which === "review" && rvSplit()) which = "notes";
   else store.set("desk.tab", which);
   S.tab = which;
   const notes = which === "notes", hl = which === "hl", chat = which === "chat", review = which === "review";
+  const proj = which === "proj";
+  $("#tabProj").setAttribute("aria-selected", String(proj)); $("#projBody").hidden = !proj;
+  if (proj) renderProjNote();
   $("#tabNotes").setAttribute("aria-selected", String(notes)); $("#tabHl").setAttribute("aria-selected", String(hl)); $("#tabChat").setAttribute("aria-selected", String(chat)); $("#tabReview").setAttribute("aria-selected", String(review));
   $("#hlBody").hidden = !hl; $("#notesBody").hidden = !notes || S.editing; $("#notesEdit").hidden = !notes || !S.editing;
   if (!rvSplit()) $("#reviewBody").hidden = !review;
-  $("#chatBody").hidden = !chat; $("#chatState").hidden = !chat; $("#notesStamp").hidden = chat || review;
+  $("#chatBody").hidden = !chat; $("#chatState").hidden = !chat; $("#notesStamp").hidden = chat || review || proj;
   $("#editBtn").hidden = !notes;
   if (app.dataset.pane === "notes" || app.dataset.pane === "chat") {
     app.dataset.pane = chat ? "chat" : "notes";
@@ -895,6 +1321,7 @@ function setNotesTab(which){
   if (chat) { const log = $("#chatLog"); log.scrollTop = log.scrollHeight; }
 }
 $("#tabNotes").onclick = () => setNotesTab("notes");
+$("#tabProj").onclick = () => { setNotesTab("proj"); if (!S.pnPreview) $("#projEdit").focus(); };
 $("#tabHl").onclick = () => setNotesTab("hl");
 $("#tabChat").onclick = () => setNotesTab("chat");
 $("#tabReview").onclick = () => setNotesTab("review");
@@ -954,8 +1381,97 @@ async function saveReview(){
   rvMeta();
 }
 function flushReview(){ if (S.rv.dirty) saveReview(); }
+
+
+/* ---------- Project note: one shared note per project, opened from any paper tagged with it ---------- */
+const projectId = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "project";
+function paperProjects(){ const l = (S.papers || []).find((p) => p.id === S.slug); return (l?.projects || S.paper?.projects || []); }
+S.pn = { id:null, name:null, dirty:false, saved:null, server:"", at:null, unsub:null };
+S.pnPreview = store.get("desk.pnPrev") === "1";
+let pnTimer = null;
+const pnText = () => $("#projEdit").value;
+function pnOpen(name){
+  const id = projectId(name);
+  if (S.pn.id === id) { S.pn.name = name; return; }
+  flushProj(); S.pn.unsub?.();
+  S.pn = { id, name, dirty:false, saved:null, server:"", at:null, unsub:null, loaded:false };
+  $("#projEdit").value = "";
+  if (!S.db) return;
+  S.pn.unsub = S.db.doc("projects/" + id).onSnapshot((d) => {
+    if (S.pn.id !== id) return;
+    const v = d.exists ? d.data() : {};
+    S.pn.server = v.text || ""; S.pn.at = v.updatedAt || null; S.pn.loaded = true;
+    renderProjNote();
+  }, () => {});
+}
+function renderProjNote(){
+  const list = paperProjects(), tab = $("#tabProj");
+  tab.hidden = !list.length;
+  tab.textContent = list.length === 1 ? "Project: " + list[0] : "Project";
+  if (!list.length) { if (S.tab === "proj") { setNotesTab("notes"); store.set("desk.tab", "proj"); } return; }
+  if (S.tab !== "proj" && store.get("desk.tab") === "proj" && S.paper) { setNotesTab("proj"); return; }
+  const want = list.includes(S.pn.name) ? S.pn.name : list.includes(store.get("desk.proj")) ? store.get("desk.proj") : list[0];
+  pnOpen(want);
+  const sel = $("#pnSel");
+  sel.hidden = list.length < 2; $("#pnName").textContent = list.length < 2 ? "🏷 " + want : "";
+  if (list.length > 1 && [...sel.options].map((o) => o.value).join("\n") !== list.join("\n")) sel.replaceChildren(...list.map((n) => Object.assign(document.createElement("option"), { value:n, textContent:"🏷 " + n })));
+  if (list.length > 1) sel.value = want;
+  if (S.pn.loaded) {
+    if (!S.pn.dirty && S.pn.server !== pnText()) $("#projEdit").value = S.pn.server;
+    if (!S.pn.dirty) S.pn.saved = S.pn.server;
+  }
+  $("#pnWrite").setAttribute("aria-pressed", String(!S.pnPreview)); $("#pnPrev").setAttribute("aria-pressed", String(S.pnPreview));
+  $("#projEdit").hidden = S.pnPreview; $("#projPreview").hidden = !S.pnPreview;
+  if (S.pnPreview) $("#projPreview").innerHTML = pnText().trim() ? md(pnText()) : '<p class="thinking">Nothing written yet. Switch to Write to start the project note.</p>';
+  // the other papers in this project, one click away
+  const box = $("#pnPapers"), mates = (S.papers || []).filter((p) => (p.projects || []).includes(want));
+  box.replaceChildren(document.createTextNode(`${mates.length} paper${mates.length === 1 ? "" : "s"} in ${want}:`), ...mates.map((p) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = paperName(p); b.title = p.title || "";
+    b.setAttribute("aria-current", String(p.id === S.slug));
+    b.onclick = () => { if (p.id !== S.slug) { store.set("desk.proj", want); selectPaper(p.id); } };
+    return b;
+  }));
+  pnMeta();
+}
+function pnMeta(){ $("#pnSaved").textContent = S.pn.dirty ? "saving…" : (S.pn.at ? "saved " + stamp(S.pn.at) : ""); }
+async function saveProj(){
+  clearTimeout(pnTimer); pnTimer = null;
+  const id = S.pn.id, text = pnText();
+  if (!S.db || !id || !S.pn.loaded || text === S.pn.saved) { S.pn.dirty = false; pnMeta(); return; }
+  try {
+    await serial("proj-note/" + id, () => S.db.doc("projects/" + id).set({ text }));
+    if (S.pn.id === id) { S.pn.saved = text; S.pn.server = text; S.pn.at = new Date().toISOString(); if (pnText() === text) S.pn.dirty = false; pnMeta(); }
+  } catch { toast("Couldn't save the project note. Keep this tab open and try again."); }
+}
+function flushProj(){ if (S.pn?.dirty) saveProj(); }
+function setPnView(prev){ S.pnPreview = prev; store.set("desk.pnPrev", prev ? "1" : "0"); renderProjNote(); if (!prev) $("#projEdit").focus(); }
+$("#pnWrite").onclick = () => setPnView(false);
+$("#pnPrev").onclick = () => { flushProj(); setPnView(true); };
+$("#pnSel").addEventListener("change", (e) => { store.set("desk.proj", e.target.value); flushProj(); pnOpen(e.target.value); renderProjNote(); });
+$("#projEdit").addEventListener("input", () => { S.pn.dirty = true; pnMeta(); clearTimeout(pnTimer); pnTimer = setTimeout(saveProj, 800); });
+$("#projEdit").addEventListener("blur", flushProj);
+$("#projEdit").addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); saveProj(); } });
+window.addEventListener("beforeunload", flushProj);
 // side by side: the review body moves into its own pane next to the tabs (not on phones)
 const narrow = matchMedia("(max-width:760px)");
+if (!narrow.matches && store.get("desk.side") !== "0") setSide(true);
+const MAX_D = "M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-4.5 4.5M2.5 13.5l4.5-4.5", MIN_D = "M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4";
+function setNotesFull(on){
+  $("#app").classList.toggle("notes-full", on);
+  const b = $("#fullBtn"); b.setAttribute("aria-pressed", String(on));
+  b.title = on ? "Show the paper again (Esc)" : "Fill the screen (Esc to go back)";
+  b.setAttribute("aria-label", on ? "Show the paper again" : "Show notes across the whole window");
+  b.querySelector("path").setAttribute("d", on ? MIN_D : MAX_D);
+  try { localStorage.setItem("desk.notesFull", on ? "1" : ""); } catch {}
+  if (!on) requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+}
+$("#fullBtn").onclick = () => setNotesFull(!$("#app").classList.contains("notes-full"));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !$("#app").classList.contains("notes-full")) return;
+  if (!$("#pop").hidden || !$("#rvMenu").hidden) return;
+  setNotesFull(false);
+});
+try { if (localStorage.getItem("desk.notesFull")) setNotesFull(true); } catch {}
 const rvSplit = () => store.get("desk.rvSplit") === "1" && isReview(S.paper) && !narrow.matches;
 function applySplit(){
   const on = rvSplit(), rev = isReview(S.paper), body = $("#reviewBody");
@@ -1104,7 +1620,7 @@ function bubble(m){
   if (m.role === "user") el.textContent = m.content;
   else {
     const chips = (m.edits || []).map((t) => `<span class="chip">✓ ${escapeHtml(t)}</span>`).join("");
-    el.innerHTML = (chips ? `<div>${chips}</div>` : "") + (m.content ? `<div class="md">${md(m.content)}</div>` : '<span class="thinking">Thinking…</span>') + (m.error ? `<div class="err">${escapeHtml(m.error)}</div>` : "");
+    el.innerHTML = (chips ? `<div>${chips}</div>` : "") + (m.content ? `<div class="md">${md(m.content)}</div>` : m.error ? "" : '<span class="thinking">Thinking…</span>') + (m.error ? `<div class="err">${escapeHtml(m.error)}</div>` : "");
   }
   return el;
 }
@@ -1217,18 +1733,99 @@ $("#stopBtn").onclick = () => S.ctl?.abort();
 /* ---------- Add a paper: queue "{category} {url}"; the local server files it with Claude Code ---------- */
 $("#addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const m = $("#addIn").value.trim().match(/^([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)\s+(https?:\/\/\S+)$/);
-  if (!m) { toast("Type a category, a space, then the URL, e.g. s2t/ctc https://arxiv.org/abs/2502.11881"); return; }
+  const v = $("#addIn").value.trim();
+  const m = v.match(/^([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)\s+(https?:\/\/\S+)$/) || (/^https?:\/\/\S+$/.test(v) ? [v, "undefined", v] : null);
+  if (!m) { toast("Paste the URL, optionally after a category, e.g. s2t/ctc https://arxiv.org/abs/2502.11881"); return; }
   if (!S.db) { toast("Open this page in Claude to add papers."); return; }
   try {
     await S.db.collection("requests").add({ category: m[1], url: m[2], status: "queued", createdAt: new Date().toISOString() });
     $("#addIn").value = "";
     // only the local server (serve.py) files requests by itself; on claude.ai they wait for Claude in the terminal to file them
-    toast(window.__DESK_TOKEN ? "Adding it now. It shows up in the paper list in a few minutes." : "Queued. Ask Claude in the terminal to add queued papers.");
+    toast(window.__DESK_TOKEN ? (m[1] === "undefined" ? "Adding it now; Claude picks the category. It shows up in a few minutes." : "Adding it now. It shows up in the paper list in a few minutes.") : "Queued. Ask Claude in the terminal to add queued papers.");
   } catch { toast("Couldn't queue it. Try again."); }
 });
 
 renderChat();
 boot();
+
+// ---------- Agent page: Claude Code for the whole desk, run by the server in the background ----------
+const AG = { d:null, unsub:null, wasRunning:false, sending:false };
+function agentErr(e){ try { return JSON.parse(e.message).error || e.message; } catch { return e?.message || String(e); } }
+function agentWatch(){
+  if (AG.unsub || !S.db) return;
+  AG.unsub = S.db.doc("meta/agent").onSnapshot((snap) => {
+    AG.d = snap.exists ? snap.data() : { messages:[], running:false };
+    const run = !!AG.d.running;
+    $("#agentDot").hidden = !run;
+    if (AG.wasRunning && !run && $("#agentView").hidden) toast("Agent finished");
+    AG.wasRunning = run;
+    if (!$("#agentView").hidden) renderAgent();
+    if (!run && $("#agentView").hidden && AG.unsub) { AG.unsub(); AG.unsub = null; }
+  }, () => {});
+}
+function agentSteps(steps, open){
+  if (!steps?.length) return null;
+  const el = document.createElement("details"); el.className = "ag-steps"; el.open = !!open;
+  el.innerHTML = `<summary>${steps.length} step${steps.length > 1 ? "s" : ""}${open ? ": " + escapeHtml(steps[steps.length - 1]) : ""}</summary><ol>${steps.map((t) => `<li title="${escapeHtml(t)}">${escapeHtml(t)}</li>`).join("")}</ol>`;
+  return el;
+}
+function renderAgent(){
+  const log = $("#agentLog"), d = AG.d || { messages:[] };
+  const nearEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  const items = [];
+  if (!d.messages.length && !d.running) {
+    const e = document.createElement("div"); e.className = "ag-empty";
+    e.innerHTML = `<p>This is Claude Code working in your Readings folder, as in a terminal session, so you don't need one open. It runs on the server, so you can close this page while it works and come back later.</p>
+<ul><li>"Add https://arxiv.org/abs/… to asr and tag it owsm"</li><li>"Move the two TTS papers into a new tts topic"</li><li>"Make the Highlights list sortable by page"</li></ul>
+<p>It reads PROCESS.md, CATALOGUE.md and your memory. Permissions work as in auto mode: risky actions are refused instead of asking you. After a change to the server it will ask you to press <b>Restart server</b>.</p>`;
+    items.push(e);
+  }
+  for (const m of d.messages) {
+    if (m.role === "assistant") { const st = agentSteps(m.steps, false); if (st) items.push(st); }
+    if (m.role === "assistant" && !m.content && !m.error) continue;
+    items.push(bubble(m));
+  }
+  if (d.running) {
+    const live = d.live || {};
+    const st = agentSteps(live.steps, true); if (st) items.push(st);
+    items.push(bubble({ role:"assistant", content: live.text || "" }));
+  }
+  log.replaceChildren(...items);
+  if (nearEnd || AG.sending) log.scrollTop = log.scrollHeight;
+  AG.sending = false;
+  const run = !!d.running;
+  $("#agentSend").hidden = run; $("#agentStop").hidden = !run;
+  $("#agentNew").disabled = run; $("#agentRestart").disabled = run;
+  $("#agentState").textContent = run ? "working…" : (d.updatedAt ? "last activity " + new Date(d.updatedAt).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) : "");
+}
+function openAgent(){
+  if (!window.deskApi) { toast("The Agent needs the local desk (localhost:8765)."); return; }
+  $("#agentView").hidden = false; agentWatch(); renderAgent(); $("#agentIn").focus();
+}
+function closeAgent(){ $("#agentView").hidden = true; if (AG.unsub && !AG.d?.running) { AG.unsub(); AG.unsub = null; } }
+async function agentPost(body){
+  try { await window.deskApi("/api/agent", body); return true; }
+  catch (e) { toast(agentErr(e)); return false; }
+}
+function agentAutosize(){ const b = $("#agentIn"); b.style.height = "auto"; b.style.height = Math.min(220, b.scrollHeight) + "px"; }
+$("#brandBtn").onclick = () => ($("#agentView").hidden ? openAgent() : closeAgent());
+$("#agentClose").onclick = closeAgent;
+$("#agentIn").addEventListener("input", agentAutosize);
+$("#agentIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#agentForm").requestSubmit(); } });
+$("#agentForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = $("#agentIn").value.trim();
+  if (!v || AG.d?.running) return;
+  $("#agentIn").value = ""; agentAutosize(); AG.sending = true;
+  if (!(await agentPost({ text: v }))) { $("#agentIn").value = v; agentAutosize(); }
+  agentWatch();
+});
+$("#agentStop").onclick = () => agentPost({ stop: true });
+$("#agentNew").onclick = async () => { if (AG.d?.messages?.length && !confirm("Start a new conversation? The current one is saved in _desk/local/logs.")) return; await agentPost({ reset: true }); };
+$("#agentRestart").onclick = async () => {
+  try { await window.deskApi("/api/restart", {}); } catch (e) { return toast(agentErr(e)); }
+  toast("Restarting the server…");
+};
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#agentView").hidden) { e.stopImmediatePropagation(); closeAgent(); } }, true);
 })();
 </script>
