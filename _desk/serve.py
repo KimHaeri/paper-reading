@@ -14,7 +14,7 @@ so Claude Code in the terminal can see what the reader is looking at.
 
 Run:  python3 _desk/serve.py        (DESK_PORT=xxxx to change the port)
 
-DESK_HOST=0.0.0.0 makes it reachable from other devices on the network (e.g. a phone). This Mac
+DESK_HOST=0.0.0.0 makes it reachable from other devices on the network (e.g. a phone). This machine
 itself never needs a passcode; every other device must log in once with the passcode in
 _desk/local/passcode (created on first start), which sets a 30-day cookie.
 """
@@ -564,9 +564,9 @@ NO_SUMMARY = "<!-- summary: not written yet (use Create summary on the Desk) -->
 
 def add_prompt(req):
     if req["category"] == "undefined":
-        cat = ("none was given. Choose the best fit among the existing top-level categories (see the Topic Tree in PROCESS.md, "
+        cat = ("none was given. Choose the best fit among the existing top-level categories (see the topic tree in TOPICS.local.md, "
                "and `ls`). Only if none fits, create one new broad top-level category (one word or two joined by a hyphen, no "
-               "subfolders) and add it to the Topic Tree in PROCESS.md. Never use review/ or undefined/.")
+               "subfolders) and add it to the topic tree in TOPICS.local.md. Never use review/ or undefined/.")
     else:
         cat = req["category"]
     return f"""File a new paper into this reading folder, end to end, without asking questions (nobody is watching this run).
@@ -762,7 +762,7 @@ input{{font:16px ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(
 button{{font:inherit;padding:10px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}}
 p{{margin:0;color:var(--muted);font-size:13px;line-height:1.45}} .err{{color:var(--danger)}}
 </style></head><body><form method="post" action="/login">
-<h1>Reading Desk</h1><p>Enter the passcode from <code>_desk/local/passcode</code> on your Mac.</p>{note}
+<h1>Reading Desk</h1><p>Enter the passcode from <code>_desk/local/passcode</code> on this computer.</p>{note}
 <input name="passcode" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus aria-label="Passcode">
 <button type="submit">Open the desk</button></form></body></html>"""
 
@@ -930,7 +930,7 @@ if __name__ == "__main__":
     print(f"Reading Desk: http://localhost:{PORT}  (Ctrl-C to stop)", flush=True)
     if LAN:
         ip = lan_ip()
-        print(f"Other devices: http://{ip or '<this Mac IP>'}:{PORT}  passcode: {PASSCODE}  (in {PASSFILE})", flush=True)
+        print(f"Other devices: http://{ip or '<this machine IP>'}:{PORT}  passcode: {PASSCODE}  (in {PASSFILE})", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

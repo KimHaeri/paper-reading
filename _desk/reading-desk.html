@@ -1786,7 +1786,7 @@ function renderAgent(){
   if (!d.messages.length && !d.running) {
     const e = document.createElement("div"); e.className = "ag-empty";
     e.innerHTML = `<p>This is Claude Code working in your Readings folder, as in a terminal session, so you don't need one open. It runs on the server, so you can close this page while it works and come back later.</p>
-<ul><li>"Add https://arxiv.org/abs/… to asr and tag it owsm"</li><li>"Move the two TTS papers into a new tts topic"</li><li>"Make the Highlights list sortable by page"</li></ul>
+<ul><li>"Add https://arxiv.org/abs/… to a topic and tag it with a project"</li><li>"Move the two TTS papers into a new tts topic"</li><li>"Make the Highlights list sortable by page"</li></ul>
 <p>It reads PROCESS.md, CATALOGUE.md and your memory. Permissions work as in auto mode: risky actions are refused instead of asking you. After a change to the server it will ask you to press <b>Restart server</b>.</p>`;
     items.push(e);
   }

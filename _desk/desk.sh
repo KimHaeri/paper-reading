@@ -4,10 +4,11 @@
 #   _desk/desk.sh stop       stop it
 #   _desk/desk.sh restart    stop, then start
 #   _desk/desk.sh status     say whether it is running, and the address and passcode for other devices
-#   _desk/desk.sh lid on     keep the Mac awake with the lid closed (asks for your Mac password)
-#   _desk/desk.sh lid off    let it sleep on lid close again
+#   _desk/desk.sh lid on     macOS only: keep the Mac awake with the lid closed (asks for your password)
+#   _desk/desk.sh lid off    macOS only: let it sleep on lid close again
+# Runs on Linux (including WSL2) and macOS. On WSL2 the page opens in the Windows browser.
 # Settings live in _desk/local/desk.env (DESK_HOST=0.0.0.0 opens it to other devices; DESK_PORT).
-# Output goes to _desk/local/server.log. While the server runs, caffeinate stops idle sleep.
+# Output goes to _desk/local/server.log. On macOS, caffeinate stops idle sleep while the server runs.
 
 DESK="${0:A:h}"
 ROOT="${DESK:h}"
@@ -16,15 +17,42 @@ PORT="${DESK_PORT:-8765}"
 HOST="${DESK_HOST:-127.0.0.1}"
 URL="http://localhost:$PORT"
 LOG="$DESK/local/server.log"
+OS="$(uname -s)"
+WSL=""; [[ "$OS" == Linux ]] && grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null && WSL=1
 
-running() { lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t >/dev/null 2>&1 }
-pid() { lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -n 1 }
+# PIDs listening on the port: lsof if present, else ss (iproute2)
+listeners() {
+  if command -v lsof >/dev/null; then
+    lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null
+  else
+    ss -ltnpH "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2
+  fi
+}
+running() { [[ -n "$(listeners)" ]] }
+pid() { listeners | head -n 1 }
+
+lan_ip() {
+  if [[ "$OS" == Darwin ]]; then
+    ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null
+  else
+    hostname -I 2>/dev/null | awk '{print $1}'
+  fi
+}
 
 others() {
   [[ "$HOST" == 127.0.0.1 || "$HOST" == localhost ]] && return
-  local ip=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
-  echo "Other devices on this network: http://${ip:-<this Mac IP>}:$PORT"
+  echo "Other devices on this network: http://$(lan_ip || echo '<this machine IP>'):$PORT"
+  [[ -n "$WSL" ]] && echo "(WSL2: other devices need Windows port forwarding or mirrored networking to reach this address.)"
   echo "Passcode: $(cat "$DESK/local/passcode" 2>/dev/null)"
+}
+
+open_url() {
+  if [[ "$OS" == Darwin ]]; then open "$1"
+  elif command -v wslview >/dev/null; then wslview "$1"
+  elif [[ -n "$WSL" ]]; then cmd.exe /c start "" "$1" >/dev/null 2>&1 || explorer.exe "$1"
+  elif command -v xdg-open >/dev/null; then xdg-open "$1" >/dev/null 2>&1
+  else echo "Open $1 in your browser."
+  fi
 }
 
 start() {
@@ -39,12 +67,14 @@ start() {
       tail -n 20 "$LOG" >&2
       exit 1
     fi
-    # no idle sleep while the server runs (caffeinate exits with it); a closed lid still sleeps unless "lid on"
-    nohup caffeinate -i -s -w "$(pid)" >/dev/null 2>&1 &
+    # macOS: no idle sleep while the server runs (caffeinate exits with it); a closed lid still sleeps unless "lid on"
+    if [[ "$OS" == Darwin ]] && command -v caffeinate >/dev/null; then
+      nohup caffeinate -i -s -w "$(pid)" >/dev/null 2>&1 &
+    fi
     echo "Reading Desk started: $URL"
   fi
   others
-  if [[ -z "$DESK_NO_OPEN" ]]; then open "$URL"; fi
+  if [[ -z "$DESK_NO_OPEN" ]]; then open_url "$URL"; fi
 }
 
 stop() {
@@ -58,6 +88,10 @@ stop() {
 }
 
 lid() {
+  if [[ "$OS" != Darwin ]]; then
+    [[ -n "$1" ]] && echo "'lid on/off' is macOS only; nothing to do on this machine."
+    return
+  fi
   case "$1" in
     on)  sudo pmset -a disablesleep 1 && echo "The Mac now stays awake with the lid closed. Run '$0 lid off' to undo." ;;
     off) sudo pmset -a disablesleep 0 && echo "The Mac sleeps on lid close again." ;;
@@ -68,8 +102,9 @@ lid() {
 
 # warn when another program listens on the desk's port (it can steal localhost requests)
 clash() {
+  command -v lsof >/dev/null || return 0
   local other
-  other=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 && $1 !~ /^Python/ {print $1" (pid "$2") on "$9}' | sort -u)
+  other=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 && tolower($1) !~ /^python/ {print $1" (pid "$2") on "$9}' | sort -u)
   [ -n "$other" ] && printf 'WARNING: another program also listens on port %s and may take localhost requests:\n%s\n' "$PORT" "$other"
   return 0
 }
