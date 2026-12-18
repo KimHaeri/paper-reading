@@ -171,6 +171,14 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 .hl.on{background:var(--hl-on)}
 .hl[data-c="red"]{background:rgba(255,90,90,.36)} .hl[data-c="red"].on{background:rgba(240,60,60,.55)}
 .hl[data-c="green"]{background:rgba(70,200,110,.36)} .hl[data-c="green"].on{background:rgba(40,175,85,.55)}
+/* underline style: same colours, drawn as a line under the text instead of a fill */
+.hl.ul{background:transparent;mix-blend-mode:normal;border-radius:0;border-bottom:2px solid #e0b400}
+.hl.ul.has-note{box-shadow:none}
+.hl.ul[data-c="red"]{background:transparent;border-bottom-color:#e05252} .hl.ul[data-c="green"]{background:transparent;border-bottom-color:#2fa862}
+.hl.ul.on{background:rgba(255,160,0,.18)} .hl.ul[data-c="red"].on{background:rgba(240,60,60,.16)} .hl.ul[data-c="green"].on{background:rgba(40,175,85,.16)}
+.sw-ul{width:24px;height:24px;min-width:24px;padding:0;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 13px/1 var(--f-ui);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--c,#e0b400);cursor:pointer}
+.sw-ul:hover{border-color:var(--muted)} .sw-ul[aria-pressed="true"]{border-color:var(--ink);background:var(--accent-soft)}
+#selBar .sw-ul{margin:4px 2px}
 .sw{width:22px;height:22px;min-width:22px;padding:0;border-radius:50%;border:2px solid transparent;cursor:pointer;background:var(--c)}
 .sw[aria-pressed="true"]{border-color:var(--ink)}
 .sw[data-c="yellow"]{--c:#f5c400} .sw[data-c="red"]{--c:#f06262} .sw[data-c="green"]{--c:#3fbf70}
@@ -449,6 +457,7 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
   <button class="sw" data-c="yellow" title="Highlight yellow" aria-label="Highlight yellow"></button>
   <button class="sw" data-c="red" title="Highlight red" aria-label="Highlight red"></button>
   <button class="sw" data-c="green" title="Highlight green" aria-label="Highlight green"></button>
+  <button class="sw-ul" id="selUl" title="Underline (in the last colour used)" aria-label="Underline">U</button>
   <button class="btn" id="selNote">Comment</button>
   <button class="btn" id="selAsk">Chat</button></div>
 <div id="libView" hidden role="dialog" aria-label="Library">
@@ -480,7 +489,7 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
 </div>
 <div class="float" id="pop" hidden>
   <div class="row"><span class="meta" id="popMeta"></span><span class="swatches" id="popColors">
-    <button class="sw" data-c="yellow" aria-label="Yellow"></button><button class="sw" data-c="red" aria-label="Red"></button><button class="sw" data-c="green" aria-label="Green"></button></span><span class="grow"></span><button class="btn ghost" id="popClose" aria-label="Close">✕</button></div>
+    <button class="sw" data-c="yellow" aria-label="Yellow"></button><button class="sw" data-c="red" aria-label="Red"></button><button class="sw" data-c="green" aria-label="Green"></button><button class="sw-ul" id="popUl" title="Underline instead of fill" aria-label="Underline" aria-pressed="false">U</button></span><span class="grow"></span><button class="btn ghost" id="popClose" aria-label="Close">✕</button></div>
   <div class="quote" id="popQuote"></div>
   <textarea id="popNote" placeholder="Add a comment (Enter saves, Shift+Enter for a new line)"></textarea>
   <div class="row">
@@ -1072,7 +1081,7 @@ function drawHighlights(p){
     const rs = (a.rects || []).filter((r) => r.p === p.n);
     rs.forEach((r, i) => {
       const d = document.createElement("div");
-      d.className = "hl" + (a.comment ? " has-note" : "") + (S.popId === a.id ? " on" : "");
+      d.className = "hl" + (a.style === "underline" ? " ul" : "") + (a.comment ? " has-note" : "") + (S.popId === a.id ? " on" : "");
       if (a.color && a.color !== "yellow") d.dataset.c = a.color;
       Object.assign(d.style, { left: r.x*100 + "%", top: r.y*100 + "%", width: r.w*100 + "%", height: r.h*100 + "%" });
       layer.append(d);
@@ -1140,6 +1149,7 @@ document.addEventListener("pointerup", (e) => {
     const info = selectionInfo();
     if (!info) { hideSelBar(); return; }
     S.pending = info;
+    $("#selUl").style.setProperty("--c", HL_COLORS[hlColor()]);
     placeFloat($("#selBar"), info.anchor.left + info.anchor.width/2, info.anchor.bottom);
   }, 10);
 });
@@ -1149,10 +1159,10 @@ document.addEventListener("pointerdown", (e) => {
 });
 const HL_COLORS = { yellow:"#e0b400", red:"#e05252", green:"#2fa862" };
 const hlColor = () => HL_COLORS[store.get("desk.hlColor")] ? store.get("desk.hlColor") : "yellow";
-async function saveAnnot(info, comment, color){
+async function saveAnnot(info, comment, color, style){
   if (!S.db || !S.slug) return null;
   try {
-    const ref = await S.db.collection(`papers/${S.slug}/annotations`).add({ page: info.page, rects: info.rects, text: info.text.slice(0, 4000), comment: comment || "", color: color || hlColor(), createdAt: new Date().toISOString() });
+    const ref = await S.db.collection(`papers/${S.slug}/annotations`).add({ page: info.page, rects: info.rects, text: info.text.slice(0, 4000), comment: comment || "", color: color || hlColor(), ...(style === "underline" ? { style } : {}), createdAt: new Date().toISOString() });
     return ref.id;
   } catch (e) { toast(e?.code === "quota_exceeded" ? "The store is full. Delete some highlights first." : "Couldn't save the highlight."); return null; }
 }
@@ -1167,7 +1177,19 @@ document.querySelectorAll("#popColors .sw").forEach((b) => b.onclick = async () 
   S.annots = S.annots.map((a) => a.id === id ? { ...a, color:c } : a); S.pages.forEach(drawHighlights); renderHlList();
   try { await serial("a/" + id, () => S.db.doc(`papers/${S.slug}/annotations/${id}`).update({ color:c })); } catch { toast("Couldn't change the colour."); }
 });
-function markPopColor(c){ document.querySelectorAll("#popColors .sw").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); }
+function markPopColor(c){ document.querySelectorAll("#popColors .sw").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === c))); $("#popUl").style.setProperty("--c", HL_COLORS[c] || HL_COLORS.yellow); }
+$("#selUl").onclick = async () => {
+  const i = S.pending; hideSelBar(); getSelection().removeAllRanges();
+  if (i) await saveAnnot(i, "", hlColor(), "underline");
+};
+// popup: switch a highlight between fill and underline
+$("#popUl").onclick = async () => {
+  const id = S.popId, a = S.annots.find((q) => q.id === id); if (!a) return;
+  const style = a.style === "underline" ? "fill" : "underline";
+  $("#popUl").setAttribute("aria-pressed", String(style === "underline"));
+  S.annots = S.annots.map((q) => q.id === id ? { ...q, style } : q); S.pages.forEach(drawHighlights); renderHlList();
+  try { await serial("a/" + id, () => S.db.doc(`papers/${S.slug}/annotations/${id}`).update({ style })); } catch { toast("Couldn't change the style."); }
+};
 $("#selNote").onclick = async () => {
   const i = S.pending; hideSelBar(); getSelection().removeAllRanges(); if (!i) return;
   const id = await saveAnnot(i, ""); if (!id) return;
@@ -1195,6 +1217,7 @@ function openPop(a, x, y, focus){
   $("#popNote").value = a.comment || "";
   $("#popReview").hidden = !isReview(S.paper);
   markPopColor(a.color || "yellow");
+  $("#popUl").setAttribute("aria-pressed", String(a.style === "underline"));
   const box = annotBox(a);
   if (box) placeAround($("#pop"), box); else placeFloat($("#pop"), x, y);
   if (focus) $("#popNote").focus();
@@ -1251,6 +1274,7 @@ function renderHlList(){
     if (onRv) el.querySelector(".rv-add").onclick = (e) => { e.stopPropagation(); openRvMenu(e.currentTarget, a.id, () => (S.annots.find((q) => q.id === a.id)?.comment || "").trim()); };
     el.querySelector(".quote").textContent = a.text;
     el.querySelector(".quote").style.borderLeftColor = HL_COLORS[a.color] || HL_COLORS.yellow;
+    if (a.style === "underline") Object.assign(el.querySelector(".quote").style, { borderLeftStyle:"dashed", textDecoration:"underline", textDecorationColor:HL_COLORS[a.color] || HL_COLORS.yellow, textUnderlineOffset:"3px" });
     if (a.comment) el.querySelector(".note").textContent = a.comment;
     el.onclick = () => {
       const p = S.pages[a.page - 1]; if (!p) return;
