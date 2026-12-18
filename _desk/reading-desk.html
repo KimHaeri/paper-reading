@@ -124,6 +124,11 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 #paperTree .item .path{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 #paperTree .none{padding:10px;color:var(--muted)}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+/* link to the paper's own page (arXiv, DOI, ...), read from the notes' **Link:** line */
+.src-link{height:32px;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px;text-decoration:none;white-space:nowrap}
+.src-link:hover,.src-link:focus-visible{border-color:var(--muted);color:var(--accent)}
+.src-link[hidden]{display:none}
+@media (max-width:760px){.src-link .src-name{display:none}}
 #statusSel{height:32px;box-sizing:border-box;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit;font-size:13px}
 #paperTree .st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:middle}
 #paperTree .st[data-s="reading"]{background:var(--accent)}
@@ -352,6 +357,7 @@ form.composer{border-top:1px solid var(--line);padding:8px;display:flex;gap:8px;
         <form id="projAdd" autocomplete="off"><input id="projNew" placeholder="New project" aria-label="New project name"><button class="btn" type="submit">Add</button></form>
       </div>
     </div>
+    <a id="srcLink" class="src-link" target="_blank" rel="noopener noreferrer" hidden><span aria-hidden="true">↗</span><span class="src-name"></span></a>
     <div class="tools">
       <span class="meta" id="pageInfo"></span>
       <button class="btn zoom" id="zoomOut" aria-label="Zoom out">−</button>
@@ -874,19 +880,36 @@ window.addEventListener("hashchange", () => {
   closeAgent(); if (slug !== S.slug) selectPaper(slug);
 });
 
+// the paper's own page, from the "- **Link:** <url>" line of its notes
+function paperLink(notes){
+  const m = /^\s*-\s*\*\*Link:\*\*\s*<?(https?:\/\/[^\s>)]+)/mi.exec(notes || "");
+  if (!m) return null;
+  try {
+    const u = new URL(m[1]), host = u.hostname.replace(/^www\./, "");
+    const name = /(^|\.)arxiv\.org$/.test(host) ? "arXiv" : host === "doi.org" || host === "dx.doi.org" ? "DOI"
+      : host === "aclanthology.org" ? "ACL Anthology" : host === "openreview.net" ? "OpenReview" : host;
+    return { url: u.href, name, host };
+  } catch { return null; }
+}
+function renderSrcLink(){
+  const a = $("#srcLink"), l = S.paper && paperLink(S.paper.notes);
+  a.hidden = !l; if (!l) { a.removeAttribute("href"); return; }
+  a.href = l.url; a.querySelector(".src-name").textContent = l.name;
+  a.title = `Open this paper on ${l.host} (new tab)`; a.setAttribute("aria-label", a.title);
+}
 function selectPaper(slug){
   flushReview(); flushProj();
   S.paperUnsubs.forEach((u) => u()); S.paperUnsubs = [];
   S.rv = { slug, dirty:false, saved:null }; $("#reviewEdit").value = "";
   S.slug = slug; store.set("desk.paper", slug); addOpen(slug); renderPicker();
-  S.annots = []; S.chat = []; S.paper = null; renderChat(); renderHlList();
+  S.annots = []; S.chat = []; S.paper = null; renderChat(); renderHlList(); renderSrcLink();
   if (S.ctl) S.ctl.abort();
   const db = S.db;
   S.paperUnsubs.push(db.doc("papers/" + slug).onSnapshot((d) => {
     if (!d.exists) return;
     S.paper = d.data();
     if (S.paper.pdf && S.paper.pdf !== S.pdfPath) loadPdf(S.paper.pdf);
-    renderNotes(); renderReview(); renderProjNote();
+    renderNotes(); renderReview(); renderProjNote(); renderSrcLink();
   }));
   S.paperUnsubs.push(db.collection(`papers/${slug}/annotations`).onSnapshot((snap) => {
     S.annots = snap.docs.map((d) => ({ id:d.id, ...d.data() })).sort((a,b) => (a.page - b.page) || ((a.rects?.[0]?.y||0) - (b.rects?.[0]?.y||0)));
@@ -1328,7 +1351,7 @@ function renderSumSlot(){
 async function saveNotes(next){
   if (!S.db || !S.slug) throw new Error("Notes store unavailable");
   await serial("notes/" + S.slug, () => S.db.doc("papers/" + S.slug).update({ notes: next, notesUpdatedAt: new Date().toISOString() }));
-  S.paper = { ...S.paper, notes: next };
+  S.paper = { ...S.paper, notes: next }; renderSrcLink();
 }
 function setNotesTab(which){
   if (!["notes", "proj", "hl", "chat", "review"].includes(which)) which = "notes";
