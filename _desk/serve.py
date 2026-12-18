@@ -564,9 +564,9 @@ NO_SUMMARY = "<!-- summary: not written yet (use Create summary on the Desk) -->
 
 def add_prompt(req):
     if req["category"] == "undefined":
-        cat = ("none was given. Choose the best fit among the existing top-level categories (see the topic tree in _desk/local/TOPICS.md, "
+        cat = ("none was given. Choose the best fit among the existing top-level categories (see the topic tree in TOPICS.md, "
                "and `ls`). Only if none fits, create one new broad top-level category (one word or two joined by a hyphen, no "
-               "subfolders) and add it to the topic tree in _desk/local/TOPICS.md. Never use review/ or undefined/.")
+               "subfolders) and add it to the topic tree in TOPICS.md. Never use review/ or undefined/.")
     else:
         cat = req["category"]
     return f"""File a new paper into this reading folder, end to end, without asking questions (nobody is watching this run).

@@ -1,7 +1,7 @@
 # Paper Reading Process
 
 How papers are collected, read, and revised in this folder.
-**Keep this file current:** whenever the workflow changes, update the steps below and add an entry to the local change log, `_desk/local/CHANGELOG.md` (kept out of git).
+**Keep this file current:** whenever the workflow changes, update the steps below and add an entry to the local change log, `CHANGELOG.md` (kept out of git).
 
 _Last updated: 2026-12-17_
 
@@ -10,8 +10,8 @@ _Last updated: 2026-12-17_
 1. **Link**: the user sends a link to the paper, either here or in the **Add** field at the top of the Reading Desk's Library sidebar as `{category} {url}`, or just `{url}` to let Claude choose the category (an existing one, or a new broad one if none fits). On the local Desk, the Add field files the paper by itself: the server runs Claude Code in the background (one paper at a time) to do steps 2–6 **without summarising it**. The note gets only its title and header bullets until you press **Create summary** in the Summary tab, which runs another background job to write sections 1–4 and the catalogue's Notes cell (for papers under `review/<venue>/`, also the review draft at the end of the notes; the reader's `.review.md` is never touched). The paper appears in the Desk's list when it is done (log: `_desk/local/logs/<id>.log`). A failed request shows under the Add field (click it for the reason); re-add it or ask Claude in the terminal.
 2. **Topic**: Claude sorts the paper into a topic, unless the user names one. It prefers an existing top-level topic and creates a new broad one only when nothing fits.
 3. **Download and file**: save the PDF under its topic folder.
-   - Keep topics broad (a handful of top-level folders, see the topic tree in `_desk/local/TOPICS.md`). Finer detail goes in project tags, not subfolders; only `review/<venue>/` nests.
-   - The topic tree will change over time. When it does, move the affected files and update the topic tree in `_desk/local/TOPICS.md` (kept out of git, like the papers themselves).
+   - Keep topics broad (a handful of top-level folders, see the topic tree in `TOPICS.md`). Finer detail goes in project tags, not subfolders; only `review/<venue>/` nests.
+   - The topic tree will change over time. When it does, move the affected files and update the topic tree in `TOPICS.md` (kept out of git, like the papers themselves).
 4. **Name the files**: each paper is saved as a pair, a PDF and a notes file, with the same name.
    - Use a readable name instead of the arXiv ID, e.g. `ctc-graves2006.pdf` + `ctc-graves2006.md` rather than `arxiv.1234.pdf`.
    - Naming convention: `<short-title-or-method>-<firstauthor><year>`
@@ -68,4 +68,4 @@ _The template will change over time; edit it here when it does._
 
 ## Topic Tree
 
-The topic tree lives in `_desk/local/TOPICS.md`, which is kept out of git. Only `review/<venue>/` is fixed, since the Desk's Review tab depends on it.
+The topic tree lives in `TOPICS.md`, which is kept out of git. Only `review/<venue>/` is fixed, since the Desk's Review tab depends on it.
